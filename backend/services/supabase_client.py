@@ -106,6 +106,34 @@ def get_investigation(investigation_id: str, user_id: str | None = None) -> Anal
     return None
 
 
+def delete_investigation(investigation_id: str, user_id: str | None = None) -> bool:
+    """Delete an investigation from local memory and Supabase (respecting ownership)."""
+    deleted = False
+    entry = _MEMORY_HISTORY.get(investigation_id)
+    if entry and (entry["user_id"] is None or entry["user_id"] == user_id):
+        _MEMORY_HISTORY.pop(investigation_id, None)
+        deleted = True
+
+    client = _get_client()
+    if client:
+        try:
+            row_res = (
+                client.table("investigations")
+                .select("user_id")
+                .eq("id", investigation_id)
+                .limit(1)
+                .execute()
+            )
+            if row_res.data:
+                row_uid = row_res.data[0].get("user_id")
+                if row_uid is None or row_uid == user_id:
+                    client.table("investigations").delete().eq("id", investigation_id).execute()
+                    deleted = True
+        except Exception:
+            pass
+    return deleted
+
+
 def list_investigations(limit: int = 20, user_id: str | None = None) -> list[dict[str, Any]]:
     client = _get_client()
     if client:

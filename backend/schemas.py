@@ -136,6 +136,11 @@ class IntentSpan(BaseModel):
 
 class ContentIntentResult(BaseModel):
     ml_phishing_probability: float = 0.0
+    distilbert_model: str = ""
+    distilbert_prediction: str = ""
+    distilbert_phishing_probability: Optional[float] = None
+    distilbert_class_probabilities: dict[str, float] = Field(default_factory=dict)
+    structural_phishing_probability: Optional[float] = None
     category_scores: dict[str, float] = Field(default_factory=dict)
     feature_attributions: list[dict[str, Any]] = Field(default_factory=list)
     highlighted_spans: list[IntentSpan] = Field(default_factory=list)

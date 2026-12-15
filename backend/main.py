@@ -38,6 +38,7 @@ from backend.schemas import (
 )
 from backend.services.pdf_report import generate_pdf_report
 from backend.services.supabase_client import (
+    delete_investigation,
     get_investigation,
     is_supabase_configured,
     list_investigations,
@@ -214,6 +215,17 @@ def fetch_investigation(
     if not report:
         raise HTTPException(status_code=404, detail="Investigation not found.")
     return report
+
+
+@app.delete("/api/investigations/{investigation_id}")
+def remove_investigation(
+    investigation_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, str]:
+    removed = delete_investigation(investigation_id, user_id=resolve_user_id_from_jwt(authorization))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    return {"status": "deleted", "id": investigation_id}
 
 
 @app.post("/api/report/pdf")

@@ -39,6 +39,12 @@ export function fetchInvestigation(id: string) {
   return request<AnalysisReport>(`/api/investigations/${encodeURIComponent(id)}`);
 }
 
+export function deleteInvestigation(id: string) {
+  return request<{ status: string; id: string }>(`/api/investigations/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export function analyzeEmlFile(file: File) {
   const form = new FormData();
   form.append("file", file);

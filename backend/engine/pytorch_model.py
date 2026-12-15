@@ -49,7 +49,7 @@ _CATEGORY_RULES: list[tuple[str, int, str, str, list[re.Pattern[str]]]] = [
         "The message pressures you to act immediately so you don't pause to verify.",
         [
             re.compile(
-                r"\b(within\s+\d+\s+(?:hours?|minutes?)|immediately|urgent(?:ly)?|act\s+now|expires?\s+today|final\s+(?:notice|warning)|before\s+close\s+of\s+business)\b",
+                r"\b(within\s+\d+\s+(?:hours?|minutes?)|expires?\s+in\s+\d+\s+(?:hours?|minutes?)|immediately|immediate\s+attention|urgent(?:ly)?|right\s+now|act\s+now|expires?\s+today|before\s+midnight|final\s+(?:notice|warning)|before\s+close\s+of\s+business)\b",
                 re.I,
             ),
         ],
@@ -73,7 +73,7 @@ _CATEGORY_RULES: list[tuple[str, int, str, str, list[re.Pattern[str]]]] = [
         "The message threatens account lock, termination, or legal trouble to create panic.",
         [
             re.compile(
-                r"\b(suspended|locked|terminated|deactivated|unauthorized\s+access|legal\s+action|penalty|compromised)\b",
+                r"\b(suspended|locked|terminated|deactivated|unauthorized\s+access|unusual\s+(?:activity|login|sign-?in)|could\s+not\s+be\s+delivered|mailbox\s+(?:storage\s+)?is\s+full|legal\s+action|penalty|compromised)\b",
                 re.I,
             ),
         ],
@@ -85,7 +85,7 @@ _CATEGORY_RULES: list[tuple[str, int, str, str, list[re.Pattern[str]]]] = [
         "The email asks you to confirm passwords, passcodes, or login credentials.",
         [
             re.compile(
-                r"\b(verify\s+your\s+(?:account|identity|password)|confirm\s+your\s+credentials|reset\s+your\s+password|enter\s+your\s+(?:otp|pin|passcode)|sign\s+in\s+below)\b",
+                r"\b((?:verify|confirm)\s+your\s+(?:account|identity|password|credentials|login)|unlock\s+your\s+account|reset\s+your\s+password|keep\s+your\s+(?:same\s+)?password|enter\s+your\s+(?:otp|pin|passcode)|sign(?:ing)?\s+in\s+(?:below|at)|log\s*in\s+(?:here|now|immediately|to\s+restore)|click\s+the\s+link\s+below)\b",
                 re.I,
             ),
         ],
@@ -97,7 +97,7 @@ _CATEGORY_RULES: list[tuple[str, int, str, str, list[re.Pattern[str]]]] = [
         "The message requests a wire transfer, gift card, or changed bank payment details.",
         [
             re.compile(
-                r"\b(wire\s+transfer|bank\s+details\s+(?:changed|updated)|invoice\s+attached|process\s+(?:this\s+)?payment|gift\s+cards?|remittance)\b",
+                r"\b(wire\s+transfer|bank\s+details\s+(?:changed|updated)|invoice\s+attached|process\s+(?:this\s+)?payment|redelivery\s+fee|pay\s+the\s+[$₹€£]?\d|claim\s+your\s+(?:reward|prize)|you\s+won\s+(?:a|an)|email\s+me\s+the\s+codes|gift\s+cards?|remittance)\b",
                 re.I,
             ),
         ],
@@ -380,7 +380,8 @@ def analyze_content_and_intent(
     struct_prob = float(torch.sigmoid(logit).detach().item())
     logit.backward()
 
-    distilbert_prob, _ = predict_distilbert_phishing(sanitized)
+    distilbert_prob, distilbert_probs = predict_distilbert_phishing(sanitized)
+    distilbert_top = max(distilbert_probs, key=lambda k: distilbert_probs[k]) if distilbert_probs else ""
     verified_clean_auth = (
         headers.has_transport_headers
         and all(auth_map.get(k) == "pass" for k in ("SPF", "DKIM", "DMARC"))
@@ -390,31 +391,47 @@ def analyze_content_and_intent(
         and not any(a.indicators for a in attachments)
     )
 
+    has_corroboration = bool(
+        spans
+        or inj_flags
+        or any(u.risk_reasons for u in urls)
+        or any(a.indicators or a.extension_mismatch or a.double_extension for a in attachments)
+        or headers.display_name_spoof
+        or not all(headers.alignment.values())
+        or any(auth_map.get(k) in ("fail", "softfail", "permerror") for k in ("SPF", "DKIM", "DMARC"))
+    )
+
     if distilbert_prob is not None:
         # Short URL-bearing notifications with verified SPF/DKIM/DMARC can trip text-only DistilBERT;
         # down-weight text-only score when transport authentication and link checks are all clean.
         if verified_clean_auth:
             prob = 0.5 * distilbert_prob + 0.5 * struct_prob
+        elif not has_corroboration and struct_prob < 0.25:
+            prob = 0.45 * distilbert_prob + 0.55 * struct_prob
         else:
             prob = 0.75 * distilbert_prob + 0.25 * struct_prob
         if distilbert_prob >= 0.80 and not verified_clean_auth:
+            # Keep uncorroborated text-only alerts informational/low-weight so benign newsletters don't false-positive.
+            alert_weight = (14 if distilbert_prob >= 0.90 else 10) if has_corroboration else 8
             evidence.append(
                 EvidenceItem(
                     id=f"EVID-{ev_num:02d}",
                     pillar="content_intent",
-                    severity="high" if distilbert_prob >= 0.90 else "medium",
+                    severity=("high" if distilbert_prob >= 0.90 else "medium") if has_corroboration else "low",
                     title="DistilBERT Neural Phishing Classifier Alert",
                     detail=(
                         f"Transformer classifier ({DISTILBERT_REPO_ID}) flagged message text as phishing "
                         f"({distilbert_prob:.1%} combined phishing probability)."
+                        + ("" if has_corroboration else " Uncorroborated by header, URL, attachment, or intent cues.")
                     ),
                     plain_english=(
                         f"Our AI language detector flagged this message's wording as phishing "
                         f"({distilbert_prob:.0%} confidence)."
+                        + ("" if has_corroboration else " No other technical red flags were found, so treat as a light caution.")
                     ),
                     artifact_snippet=sanitized[:220].replace("\n", " ").strip(),
-                    weight=14 if distilbert_prob >= 0.90 else 10,
-                    confidence="Medium",
+                    weight=alert_weight,
+                    confidence="Medium" if has_corroboration else "Low",
                     epistemic_type="ml_signal",
                     category="distilbert_phishing",
                 )
@@ -440,6 +457,11 @@ def analyze_content_and_intent(
 
     result = ContentIntentResult(
         ml_phishing_probability=round(prob, 4),
+        distilbert_model=DISTILBERT_REPO_ID if distilbert_prob is not None else "",
+        distilbert_prediction=distilbert_top,
+        distilbert_phishing_probability=round(distilbert_prob, 4) if distilbert_prob is not None else None,
+        distilbert_class_probabilities=distilbert_probs,
+        structural_phishing_probability=round(struct_prob, 4),
         category_scores=cat_scores,
         feature_attributions=attributions[:8],
         highlighted_spans=spans,

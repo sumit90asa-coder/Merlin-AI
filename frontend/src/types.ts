@@ -111,6 +111,11 @@ export interface IntentSpan {
 
 export interface ContentIntentResult {
   ml_phishing_probability: number;
+  distilbert_model?: string;
+  distilbert_prediction?: string;
+  distilbert_phishing_probability?: number | null;
+  distilbert_class_probabilities?: Record<string, number>;
+  structural_phishing_probability?: number | null;
   category_scores: Record<string, number>;
   feature_attributions: Array<{ feature: string; plain_english?: string; value: number; attribution: number }>;
   highlighted_spans: IntentSpan[];

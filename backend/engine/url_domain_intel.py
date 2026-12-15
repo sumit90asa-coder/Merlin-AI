@@ -13,7 +13,15 @@ from backend.schemas import EvidenceItem, UrlFinding
 _URL_RE = re.compile(r"(?:https?|hxxps?)://[^\s<>'\"()\[\]]+", re.I)
 _DOMAIN_LIKE_RE = re.compile(r"^[a-z0-9.-]+\.[a-z]{2,}$", re.I)
 _REDIRECT_PARAMS = {"url", "next", "target", "redirect", "redir", "dest", "destination", "continue", "u", "r"}
-_SUSPICIOUS_TOKENS = {"login", "signin", "verify", "secure", "update", "account", "auth", "billing", "wallet", "password"}
+_SUSPICIOUS_TOKENS = {
+    "login", "signin", "verify", "secure", "update", "account", "auth", "billing",
+    "wallet", "password", "unlock", "webmail", "quota", "claim", "prize", "reward",
+    "redelivery", "office365", "reset", "confirm", "bank",
+}
+_SUSPICIOUS_TLDS = {
+    "xyz", "top", "click", "info", "zip", "mov", "gq", "tk", "ml", "cf", "ga",
+    "work", "support", "rest", "icu", "buzz", "sbs", "cfd",
+}
 
 # Curated cross-script & visual homoglyph map for static offline confusable normalization
 _CONFUSABLE_MAP = {
@@ -127,7 +135,7 @@ def _check_brand_impersonation(
             dist = _damerau_levenshtein(skel_sld, off_sld)
             if 0 < dist <= (2 if len(off_sld) >= 6 else 1):
                 return b["brand"], "typosquat", dist
-            if len(off_sld) >= 4 and off_sld in reg_sld and reg_sld != off_sld:
+            if len(off_sld) >= 4 and (off_sld in reg_sld or off_sld in skel_sld) and reg_sld != off_sld:
                 return b["brand"], "combosquat", None
     return None, None, None
 
@@ -236,7 +244,11 @@ def analyze_urls_and_domains(
                 anchor_mismatch = True
 
         redirects = _unwrap_redirects(norm_url)
-        path_tokens = [tok for tok in _SUSPICIOUS_TOKENS if tok in f"{parsed.path} {parsed.query}".lower()]
+        url_text_lower = f"{host} {parsed.path} {parsed.query}".lower()
+        path_tokens = [tok for tok in _SUSPICIOUS_TOKENS if tok in url_text_lower]
+        tld = reg_dom.rsplit(".", 1)[-1] if "." in reg_dom else ""
+        is_suspicious_tld = tld in _SUSPICIOUS_TLDS
+        is_plain_http = parsed.scheme == "http"
         has_userinfo_trick = "@" in (parsed.netloc or "")
 
         reasons: list[str] = []
@@ -324,6 +336,34 @@ def analyze_urls_and_domains(
                     12,
                     "deterministic_fact",
                     "redirect_wrapper",
+                )
+            )
+        if is_suspicious_tld and path_tokens and not brand:
+            reasons.append(f"High-risk TLD '.{tld}' with lure tokens: {', '.join(path_tokens[:4])}")
+            ev_ids.append(
+                add_ev(
+                    "high",
+                    f"Suspicious Domain / High-Risk TLD (.{tld})",
+                    f"URL '{reg_dom}' combines high-abuse TLD '.{tld}' with phishing lure keywords ({', '.join(path_tokens[:4])}).",
+                    f"This link uses a risky '.{tld}' domain with account/payment lure wording.",
+                    norm_url,
+                    18,
+                    "static_heuristic",
+                    "suspicious_tld_url",
+                )
+            )
+        elif is_plain_http and path_tokens and not brand:
+            reasons.append(f"Unencrypted HTTP link with auth/lure tokens: {', '.join(path_tokens[:4])}")
+            ev_ids.append(
+                add_ev(
+                    "medium",
+                    "Unencrypted HTTP Credential / Lure Link",
+                    f"Plain HTTP link '{reg_dom}' contains sensitive keywords ({', '.join(path_tokens[:4])}).",
+                    "This link uses unencrypted HTTP (not HTTPS) while asking for login, payment, or account action.",
+                    norm_url,
+                    14,
+                    "static_heuristic",
+                    "http_lure_url",
                 )
             )
         if path_tokens and (brand or anchor_mismatch or is_ip or is_puny):

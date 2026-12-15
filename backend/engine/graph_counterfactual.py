@@ -18,11 +18,11 @@ from backend.schemas import (
 )
 
 _PILLAR_CAPS = {
-    "headers": 28,
-    "urls_domains": 32,
-    "attachments": 30,
-    "content_intent": 24,
-    "threat_intel": 20,
+    "headers": 40,
+    "urls_domains": 40,
+    "attachments": 40,
+    "content_intent": 55,
+    "threat_intel": 25,
 }
 
 
@@ -41,18 +41,18 @@ def compute_risk_and_confidence(
             continue
         pillar_raw[ev.pillar] = pillar_raw.get(ev.pillar, 0) + max(0, ev.weight)
 
+    # Soft per-pillar curve stays sensitive to counterfactual removals even on heavily stacked emails
     pillar_scores = {
-        k: (0 if pillar_raw[k] <= 0 else max(1, round(_PILLAR_CAPS[k] * (1.0 - math.exp(-pillar_raw[k] / _PILLAR_CAPS[k])))))
+        k: (0 if pillar_raw[k] <= 0 else max(1, round(_PILLAR_CAPS[k] * (1.0 - math.exp(-pillar_raw[k] / (_PILLAR_CAPS[k] * 0.85))))))
         for k in _PILLAR_CAPS
     }
     total = sum(pillar_scores.values())
 
     # Small calibrated neural fusion adjustment only when active linguistic/structural signals exist
-    if ml_prob >= 0.7 and len([e for e in evidence if e.id not in disabled and e.weight > 0]) > 0:
+    if ml_prob >= 0.7 and any(e.id not in disabled and e.weight > 0 for e in evidence):
         total += round((ml_prob - 0.5) * 16)
 
-    # Smooth monotonic saturation prevents multi-vector scores from clipping flat at 100 in counterfactuals
-    risk_score = 0 if total <= 0 else max(1, min(99, round(100 * (1.0 - math.exp(-total / 50.0)))))
+    risk_score = 0 if total <= 0 else max(1, min(99, round(100 * (1.0 - math.exp(-total / 48.0)))))
 
     if risk_score >= 60:
         verdict = "High-Risk Phishing"

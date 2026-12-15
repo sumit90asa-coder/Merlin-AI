@@ -103,6 +103,14 @@ class MerlinAIPipelineTests(unittest.TestCase):
         self.assertEqual(pdf_resp.headers["content-type"], "application/pdf")
         self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
 
+        inv_id = phish["investigation_id"]
+        self.assertEqual(client.get(f"/api/investigations/{inv_id}").status_code, 200)
+        del_resp = client.delete(f"/api/investigations/{inv_id}")
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertEqual(del_resp.json()["status"], "deleted")
+        self.assertEqual(client.get(f"/api/investigations/{inv_id}").status_code, 404)
+        self.assertEqual(client.delete(f"/api/investigations/{inv_id}").status_code, 404)
+
     def test_distilbert_phishing_model(self) -> None:
         self.assertTrue((DISTILBERT_DIR / "config.json").exists())
         self.assertIsNotNone(get_distilbert_model())
@@ -131,9 +139,55 @@ class MerlinAIPipelineTests(unittest.TestCase):
             json={"raw_text": "Dear User, your mailbox storage is full and incoming messages are queued. Confirm your login here: http://webmail-quota-fix.example"},
         )
         self.assertEqual(r_distil_phish.status_code, 200)
+        distil_json = r_distil_phish.json()
+        self.assertEqual(distil_json["verdict"], "High-Risk Phishing")
         self.assertTrue(
-            any(ev["category"] == "distilbert_phishing" for ev in r_distil_phish.json()["evidence"])
+            any(ev["category"] == "distilbert_phishing" for ev in distil_json["evidence"])
         )
+        self.assertEqual(
+            distil_json["content_intent"]["distilbert_model"],
+            "cybersectony/phishing-email-detection-distilbert_v2.4.1",
+        )
+        self.assertIn(
+            distil_json["content_intent"]["distilbert_prediction"],
+            {"phishing_url", "phishing_url_alt"},
+        )
+        self.assertGreater(distil_json["content_intent"]["distilbert_phishing_probability"], 0.8)
+        self.assertIsNotNone(distil_json["content_intent"]["structural_phishing_probability"])
+        self.assertEqual(
+            set(distil_json["content_intent"]["distilbert_class_probabilities"].keys()),
+            {"legitimate_email", "phishing_url", "legitimate_url", "phishing_url_alt"},
+        )
+
+        # Regression: digit-homoglyph combosquat (paypa1-support.com) & sender-domain spoofing
+        r_spoof = client.post(
+            "/api/analyze/raw",
+            json={
+                "raw_text": (
+                    "From: Security <alert@paypa1-support.com>\n"
+                    "Subject: Account locked\n\n"
+                    "Please login immediately to restore access: http://paypa1-support.com/login"
+                )
+            },
+        )
+        self.assertEqual(r_spoof.status_code, 200)
+        spoof_cats = {ev["category"] for ev in r_spoof.json()["evidence"]}
+        self.assertIn("sender_brand_combosquat", spoof_cats)
+        self.assertIn("brand_combosquat", spoof_cats)
+        self.assertEqual(r_spoof.json()["verdict"], "High-Risk Phishing")
+
+        # Regression: uncorroborated newsletter stays Looks Safe even if DistilBERT fires alone
+        r_news = client.post(
+            "/api/analyze/raw",
+            json={
+                "raw_text": (
+                    "Welcome to our monthly product newsletter. Here are the latest release "
+                    "notes and documentation updates for Q4. Unsubscribe anytime."
+                )
+            },
+        )
+        self.assertEqual(r_news.status_code, 200)
+        self.assertEqual(r_news.json()["plain_verdict"], "Looks Safe")
 
 
 if __name__ == "__main__":

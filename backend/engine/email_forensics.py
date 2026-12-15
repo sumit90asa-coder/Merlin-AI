@@ -271,6 +271,22 @@ def analyze_email_headers(
                 "deterministic_fact",
                 "display_spoof",
             )
+        if from_dom:
+            from backend.engine.url_domain_intel import _check_brand_impersonation, _normalize_confusables
+
+            f_skel, _, _ = _normalize_confusables(from_dom)
+            f_brand, f_type, _ = _check_brand_impersonation(from_dom, f_skel, brands)
+            if f_brand:
+                add_ev(
+                    "critical" if f_type in ("homograph", "typosquat") else "high",
+                    f"Sender Domain Brand Impersonation ({f_brand} — {f_type})",
+                    f"Sender domain '{from_reg}' mimics protected brand '{f_brand}' via {f_type}.",
+                    f"The sender's email domain '{from_reg}' looks like a fake copy of '{f_brand}'.",
+                    f"From: {from_addr}",
+                    22 if f_type in ("homograph", "typosquat") else 18,
+                    "static_heuristic",
+                    f"sender_brand_{f_type}",
+                )
         if not alignment["from_vs_return_path"]:
             add_ev(
                 "high",
