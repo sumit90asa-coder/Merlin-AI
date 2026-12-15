@@ -1,7 +1,5 @@
 import type {
   AnalysisReport,
-  CopilotResponse,
-  CounterfactualResponse,
   HistoryItem,
 } from "../types";
 import { getAnalystSession } from "./supabase";
@@ -56,22 +54,6 @@ export function analyzeRawText(rawText: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ raw_text: rawText }),
-  });
-}
-
-export function simulateCounterfactual(report: AnalysisReport, disabledEvidenceIds: string[]) {
-  return request<CounterfactualResponse>("/api/simulate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ report, disabled_evidence_ids: disabledEvidenceIds }),
-  });
-}
-
-export function askCopilot(report: AnalysisReport, question: string) {
-  return request<CopilotResponse>("/api/copilot", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ report, question }),
   });
 }
 

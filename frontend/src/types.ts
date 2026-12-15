@@ -170,24 +170,6 @@ export interface AnalysisReport {
   graph: EvidenceGraphData;
 }
 
-export interface CounterfactualResponse {
-  original_score: number;
-  simulated_score: number;
-  delta: number;
-  original_verdict: string;
-  simulated_verdict: string;
-  simulated_pillar_scores: Record<string, number>;
-  disabled_evidence_ids: string[];
-  explanation: string;
-}
-
-export interface CopilotResponse {
-  answer: string;
-  cited_evidence_ids: string[];
-  prompt_injection_blocked: boolean;
-  grounding_notice: string;
-}
-
 export interface HistoryItem {
   id: string;
   input_mode: string;

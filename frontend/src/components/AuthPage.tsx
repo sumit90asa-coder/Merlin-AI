@@ -3,12 +3,13 @@ import { isSupabaseEnabled, signInAnalyst, signUpAnalyst } from "../lib/supabase
 
 interface Props {
   initialMode: "login" | "register";
+  reasonMessage?: string | null;
   onModeChange: (mode: "login" | "register") => void;
   onSuccess: () => void;
   onBackHome: () => void;
 }
 
-export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: Props) {
+export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, onBackHome }: Props) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,7 +54,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
         {/* Left editorial panel */}
         <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-neutral-800 bg-[#0d0d0d] p-8 hero-glow">
           <div className="space-y-4">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
               Merlin-AI Analyst Access
             </div>
             <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-white">
@@ -77,7 +78,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
             </div>
             <div className="flex items-start gap-2.5">
               <span className="font-mono text-white">03</span>
-              <span>Offline-first design — works even with zero cloud keys.</span>
+              <span>Zero-click static analysis — built for private email inspection.</span>
             </div>
           </div>
         </div>
@@ -137,11 +138,9 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
             </p>
           </div>
 
-          {!isSupabaseEnabled && (
-            <div className="rounded-[4px] border border-neutral-800 bg-[#0a0a0a] px-3.5 py-2 text-[11px] text-neutral-400">
-              <span className="text-white font-semibold">Local Offline Mode:</span> Supabase keys
-              aren&rsquo;t set in <code className="text-neutral-200">frontend/.env</code>, so
-              accounts are stored locally in your browser with salted SHA-256 hashing.
+          {reasonMessage && (
+            <div className="rounded-[4px] border border-amber-500/40 bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-200">
+              {reasonMessage}
             </div>
           )}
 
@@ -159,7 +158,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                <label className="block text-[0.8125rem] font-medium uppercase tracking-wider text-neutral-400">
                   Full Name
                 </label>
                 <input
@@ -174,7 +173,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <label className="block text-[0.8125rem] font-medium uppercase tracking-wider text-neutral-400">
                 Email Address
               </label>
               <input
@@ -189,7 +188,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <label className="block text-[0.8125rem] font-medium uppercase tracking-wider text-neutral-400">
                 Password
               </label>
               <input
@@ -206,7 +205,7 @@ export function AuthPage({ initialMode, onModeChange, onSuccess, onBackHome }: P
 
             {isRegister && (
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                <label className="block text-[0.8125rem] font-medium uppercase tracking-wider text-neutral-400">
                   Confirm Password
                 </label>
                 <input

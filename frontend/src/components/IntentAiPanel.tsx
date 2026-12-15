@@ -56,10 +56,10 @@ export function IntentAiPanel({ intent }: Props) {
       <div className="rounded-md border border-neutral-800 bg-[#0a0a0a] p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+            <h3 className="font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-white">
               AI Threat Model Output
             </h3>
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[0.8125rem] text-neutral-500">
               {intent.distilbert_model || "cybersectony/phishing-email-detection-distilbert_v2.4.1"} + PyTorch Structural Net
             </p>
           </div>
@@ -83,7 +83,7 @@ export function IntentAiPanel({ intent }: Props) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className="rounded-[4px] border border-neutral-800 bg-[#111111] p-3">
-            <div className="text-[11px] text-neutral-500">DistilBERT Phishing Probability</div>
+            <div className="text-[0.8125rem] text-neutral-500">DistilBERT Phishing Probability</div>
             <div className="mt-1 font-mono text-lg font-bold text-white">
               {intent.distilbert_phishing_probability != null
                 ? `${(intent.distilbert_phishing_probability * 100).toFixed(1)}%`
@@ -91,7 +91,7 @@ export function IntentAiPanel({ intent }: Props) {
             </div>
           </div>
           <div className="rounded-[4px] border border-neutral-800 bg-[#111111] p-3">
-            <div className="text-[11px] text-neutral-500">PyTorch Structural Net Score</div>
+            <div className="text-[0.8125rem] text-neutral-500">PyTorch Structural Net Score</div>
             <div className="mt-1 font-mono text-lg font-bold text-white">
               {intent.structural_phishing_probability != null
                 ? `${(intent.structural_phishing_probability * 100).toFixed(1)}%`
@@ -99,7 +99,7 @@ export function IntentAiPanel({ intent }: Props) {
             </div>
           </div>
           <div className="rounded-[4px] border border-neutral-800 bg-[#111111] p-3">
-            <div className="text-[11px] text-neutral-500">Fused Neural Phishing Score</div>
+            <div className="text-[0.8125rem] text-neutral-500">Fused Neural Phishing Score</div>
             <div className="mt-1 font-mono text-lg font-bold text-white">
               {(intent.ml_phishing_probability * 100).toFixed(1)}%
             </div>
@@ -110,7 +110,7 @@ export function IntentAiPanel({ intent }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             {distilProbs.length > 0 && (
               <div className="space-y-2.5 rounded-[4px] border border-neutral-800 bg-[#111111] p-3.5">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-neutral-400">
                   DistilBERT 4-Class Probabilities
                 </div>
                 {distilProbs.map(([key, val]) => {
@@ -119,7 +119,7 @@ export function IntentAiPanel({ intent }: Props) {
                   const barWidth = pct > 0 ? Math.min(100, Math.max(3, pct)) : 0;
                   return (
                     <div key={key} className="space-y-1 text-xs">
-                      <div className="flex justify-between text-[11px]">
+                      <div className="flex justify-between text-[0.8125rem]">
                         <span className="text-neutral-200">{meta.label}</span>
                         <span className="font-mono text-neutral-300">{pct.toFixed(1)}%</span>
                       </div>
@@ -137,7 +137,7 @@ export function IntentAiPanel({ intent }: Props) {
 
             {categoryEntries.length > 0 && (
               <div className="space-y-2.5 rounded-[4px] border border-neutral-800 bg-[#111111] p-3.5">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-neutral-400">
                   Persuasion &amp; Intent Signals
                 </div>
                 {categoryEntries.map(([cat, score]) => {
@@ -145,7 +145,7 @@ export function IntentAiPanel({ intent }: Props) {
                   const barWidth = pct > 0 ? Math.min(100, Math.max(4, pct)) : 0;
                   return (
                     <div key={cat} className="space-y-1 text-xs">
-                      <div className="flex justify-between text-[11px]">
+                      <div className="flex justify-between text-[0.8125rem]">
                         <span className="capitalize text-neutral-200">{cat.replace(/_/g, " ")}</span>
                         <span className="font-mono text-neutral-300">{pct}%</span>
                       </div>
@@ -167,10 +167,10 @@ export function IntentAiPanel({ intent }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 rounded-md border border-neutral-800 bg-[#0a0a0a] p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+            <h3 className="font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-white">
               Sanitized Body with Highlighted Spans
             </h3>
-            <span className="font-mono text-[11px] text-neutral-500">
+            <span className="font-mono text-[0.8125rem] text-neutral-500">
               Score: {(intent.ml_phishing_probability * 100).toFixed(1)}%
             </span>
           </div>
@@ -181,7 +181,7 @@ export function IntentAiPanel({ intent }: Props) {
 
         <div className="lg:col-span-5 space-y-3">
           <div className="rounded-md border border-neutral-800 bg-[#0a0a0a] p-4 space-y-2.5">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+            <h3 className="font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-white">
               Input-Gradient Feature Attributions
             </h3>
             {intent.feature_attributions.length === 0 ? (
@@ -192,7 +192,7 @@ export function IntentAiPanel({ intent }: Props) {
                   const widthPct = Math.min(100, Math.max(6, Math.round(Math.abs(fa.attribution) * 200)));
                   return (
                     <div key={fa.feature} className="space-y-1">
-                      <div className="flex justify-between text-[11px] gap-2">
+                      <div className="flex justify-between text-[0.8125rem] gap-2">
                         <span className="text-neutral-200">{fa.plain_english || fa.feature}</span>
                         <span className="font-mono text-white shrink-0">
                           {fa.attribution >= 0 ? "+" : ""}
@@ -210,17 +210,17 @@ export function IntentAiPanel({ intent }: Props) {
           </div>
 
           <div className="rounded-md border border-neutral-800 bg-[#0a0a0a] p-4 space-y-2.5">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+            <h3 className="font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-white">
               Triggering Manipulation Spans ({intent.highlighted_spans.length})
             </h3>
             <div className="max-h-40 overflow-auto space-y-1.5 text-xs">
               {intent.highlighted_spans.map((sp, i) => (
                 <div key={i} className="rounded-[4px] border border-neutral-800 bg-[#111111] p-2.5">
-                  <span className="rounded-[3px] border border-rose-500/30 bg-rose-950/30 px-1.5 py-0.5 text-[10px] uppercase text-rose-300">
+                  <span className="rounded-[3px] border border-rose-500/30 bg-rose-950/30 px-1.5 py-0.5 text-xs uppercase text-rose-300">
                     {sp.category}
                   </span>{" "}
                   <code className="text-white">&ldquo;{sp.text}&rdquo;</code>
-                  <div className="text-[11px] text-neutral-500 mt-1">{sp.reason}</div>
+                  <div className="text-[0.8125rem] text-neutral-500 mt-1">{sp.reason}</div>
                 </div>
               ))}
             </div>

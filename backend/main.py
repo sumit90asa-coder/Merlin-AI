@@ -10,10 +10,9 @@ from typing import Literal
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from backend.engine.attachment_intel import analyze_attachments
-from backend.engine.copilot import answer_with_evidence
 from backend.engine.email_forensics import analyze_email_headers
 from backend.engine.graph_counterfactual import (
     build_evidence_graph,
@@ -30,8 +29,6 @@ from backend.engine.safety_gate import validate_payload_size
 from backend.engine.url_domain_intel import analyze_urls_and_domains
 from backend.schemas import (
     AnalysisReport,
-    CopilotRequest,
-    CopilotResponse,
     CounterfactualRequest,
     CounterfactualResponse,
     RawEmailRequest,
@@ -196,11 +193,6 @@ def simulate(req: CounterfactualRequest) -> CounterfactualResponse:
     return simulate_counterfactual(req.report, req.disabled_evidence_ids)
 
 
-@app.post("/api/copilot", response_model=CopilotResponse)
-def copilot(req: CopilotRequest) -> CopilotResponse:
-    return answer_with_evidence(req.report, req.question)
-
-
 @app.get("/api/history")
 def history(authorization: str | None = Header(default=None)) -> list[dict[str, object]]:
     return list_investigations(limit=25, user_id=resolve_user_id_from_jwt(authorization))
@@ -269,3 +261,27 @@ def download_html_report(
         content=doc,
         headers={"Content-Disposition": f'attachment; filename="merlin-ai-{report.investigation_id}.html"'},
     )
+
+
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+@app.get("/{full_path:path}")
+def serve_frontend(full_path: str) -> Response:
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API endpoint not found.")
+    if not _FRONTEND_DIST.exists():
+        raise HTTPException(status_code=404, detail="Frontend build not found.")
+    base = _FRONTEND_DIST.resolve()
+    if full_path:
+        candidate = (base / full_path).resolve()
+        try:
+            candidate.relative_to(base)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail="Not found.") from exc
+        if candidate.is_file():
+            return FileResponse(candidate)
+    index_file = base / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+    raise HTTPException(status_code=404, detail="Frontend index not found.")

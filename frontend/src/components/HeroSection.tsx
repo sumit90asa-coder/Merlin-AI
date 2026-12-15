@@ -111,7 +111,7 @@ const WORKFLOW = [
   },
   {
     step: "02",
-    title: "Dissect Every Layer Offline",
+    title: "Dissect Every Layer",
     desc: "Cross-check SPF/DKIM/DMARC alignment, decode spoofed links, hash attachments, and score wording with DistilBERT.",
   },
   {
@@ -140,7 +140,7 @@ const CAPABILITIES = [
   {
     index: "04",
     title: "History & One-Click Delete",
-    detail: "Reopen past investigations, simulate what-if risk changes, or wipe uploaded mail permanently.",
+    detail: "Reopen past scans anytime, export a clean PDF report, or delete uploaded mail permanently.",
   },
 ];
 
@@ -158,9 +158,9 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
       <section className="relative overflow-hidden border-b border-neutral-900 hero-glow">
         <div className="mx-auto max-w-7xl px-6 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-800 bg-[#111111] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-300">
+            <div className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-800 bg-[#111111] px-3 py-1 font-mono text-xs uppercase tracking-[0.18em] text-neutral-300">
               <span className="h-1.5 w-1.5 rounded-full bg-white" />
-              Offline AI &bull; Email Threat Forensics
+              AI-Powered &bull; Email Threat Forensics
             </div>
 
             <h1 className="text-[2.6rem] sm:text-5xl xl:text-[4rem] font-extrabold leading-[1.04] tracking-[-0.03em]">
@@ -211,7 +211,7 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
 
       {/* Catchy Tagline Band */}
       <section className="border-b border-neutral-900 bg-[#0d0d0d]">
-        <div className="mx-auto max-w-7xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+        <div className="mx-auto max-w-7xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-400">
           <span>Trust headers, not hype.</span>
           <span className="hidden sm:inline text-neutral-700">/</span>
           <span>Zero clicks. Zero leaks.</span>
@@ -224,7 +224,7 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
       <section className="border-b border-neutral-900">
         <div className="mx-auto max-w-7xl px-6 py-16 space-y-10">
           <div className="max-w-xl space-y-2">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
               How Merlin-AI Works
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -252,7 +252,7 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
         <div className="mx-auto max-w-7xl px-6 py-16 space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+              <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
                 Built For Real Threats
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -271,7 +271,7 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {CAPABILITIES.map((cap) => (
               <div key={cap.index} className="space-y-2 border-l border-neutral-800 pl-4">
-                <div className="font-mono text-[11px] text-neutral-500">{cap.index}</div>
+                <div className="font-mono text-[0.8125rem] text-neutral-500">{cap.index}</div>
                 <h3 className="text-sm font-semibold text-white tracking-tight">{cap.title}</h3>
                 <p className="text-xs leading-relaxed text-neutral-400">{cap.detail}</p>
               </div>
@@ -288,7 +288,7 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
               One fake invoice hits harder than a second look.
             </h2>
             <p className="text-sm text-neutral-400">
-              Your inbox deserves more than guesswork. Run an offline forensic check in under a
+              Your inbox deserves more than guesswork. Run a forensic check in under a
               second—no browser plugins, no forwarding private mail to strangers.
             </p>
           </div>

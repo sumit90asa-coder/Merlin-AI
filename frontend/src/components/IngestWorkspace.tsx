@@ -4,6 +4,7 @@ import type { HistoryItem } from "../types";
 interface Props {
   history: HistoryItem[];
   activeInvestigationId?: string | null;
+  showHistory?: boolean;
   loading: boolean;
   deletingId?: string | null;
   onAnalyzeFile: (file: File) => void;
@@ -15,6 +16,7 @@ interface Props {
 export function IngestWorkspace({
   history,
   activeInvestigationId,
+  showHistory = true,
   loading,
   deletingId,
   onAnalyzeFile,
@@ -49,7 +51,7 @@ export function IngestWorkspace({
           className="scroll-mt-20 rounded-md border border-neutral-800 bg-[#111111] p-6 flex flex-col justify-between gap-5"
         >
           <div className="space-y-1.5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
               Section 01 &bull; File Upload
             </div>
             <h2 className="text-xl font-bold tracking-tight text-white">
@@ -97,7 +99,7 @@ export function IngestWorkspace({
               <p className="text-sm font-semibold text-white">
                 {dragging ? "Release to scan file" : "Drag & drop your .eml file here"}
               </p>
-              <p className="text-[11px] text-neutral-500">
+              <p className="text-[0.8125rem] text-neutral-500">
                 Supports <code className="text-neutral-300">.eml</code>,{" "}
                 <code className="text-neutral-300">.txt</code>, or{" "}
                 <code className="text-neutral-300">message/rfc822</code> &bull; Max 10 MB
@@ -105,7 +107,7 @@ export function IngestWorkspace({
             </div>
 
             {selectedFile && (
-              <div className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-700 bg-neutral-900 px-3 py-1 text-[11px] font-mono text-neutral-200">
+              <div className="inline-flex items-center gap-2 rounded-[4px] border border-neutral-700 bg-neutral-900 px-3 py-1 text-[0.8125rem] font-mono text-neutral-200">
                 <span className="truncate max-w-[220px]">{selectedFile.name}</span>
                 <span className="text-neutral-500">
                   ({Math.max(1, Math.round(selectedFile.size / 1024))} KB)
@@ -115,7 +117,7 @@ export function IngestWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-neutral-500">
+            <span className="text-[0.8125rem] text-neutral-500">
               Zero-Click Static Sandbox &bull; No outbound fetches
             </span>
             <button
@@ -135,7 +137,7 @@ export function IngestWorkspace({
           className="scroll-mt-20 rounded-md border border-neutral-800 bg-[#111111] p-6 flex flex-col justify-between gap-5"
         >
           <div className="space-y-1.5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
               Section 02 &bull; Direct Input
             </div>
             <h2 className="text-xl font-bold tracking-tight text-white">
@@ -155,14 +157,14 @@ export function IngestWorkspace({
               placeholder="Paste email headers & body or plain message text here..."
               className="w-full resize-y bg-transparent p-3.5 text-xs leading-relaxed font-mono text-neutral-200 placeholder:text-neutral-600 focus:outline-none"
             />
-            <div className="flex items-center justify-between border-t border-neutral-900 px-3.5 py-2 text-[11px] text-neutral-500 font-mono">
+            <div className="flex items-center justify-between border-t border-neutral-900 px-3.5 py-2 text-[0.8125rem] text-neutral-500 font-mono">
               <span>{rawText.length.toLocaleString()} chars</span>
               <span>Max 10 MB</span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-neutral-500">
+            <span className="text-[0.8125rem] text-neutral-500">
               Raw text without SMTP headers lowers sender confidence
             </span>
             <div className="flex items-center gap-2">
@@ -189,18 +191,19 @@ export function IngestWorkspace({
       </div>
 
       {/* Section 03: Recent Investigations */}
+      {showHistory && (
       <section
         id="history"
         className="scroll-mt-20 rounded-md border border-neutral-800 bg-[#111111] p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
               Section 03 &bull; Audit Log
             </div>
             <h3 className="text-sm font-semibold text-white">Recent Investigations</h3>
           </div>
-          <span className="font-mono text-[11px] text-neutral-500">
+          <span className="font-mono text-[0.8125rem] text-neutral-500">
             {history.length} saved
           </span>
         </div>
@@ -236,19 +239,19 @@ export function IngestWorkspace({
                     onClick={() => onLoadHistory(h.id)}
                     className="w-full text-left cursor-pointer"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono">
+                    <div className="flex items-center justify-between text-[0.8125rem] font-mono">
                       <span className="text-neutral-400">{h.id}</span>
                       <span className={`font-semibold ${scoreCls}`}>{h.risk_score}/100</span>
                     </div>
                     <div className="mt-1 text-xs font-medium text-neutral-100 truncate">
                       {h.subject || h.sender || `(${h.input_mode})`}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-neutral-500">
+                    <div className="mt-0.5 text-xs text-neutral-500">
                       {h.input_mode === "eml" ? ".eml Upload" : "Mail Text"} &bull; Confidence: {h.confidence}
                     </div>
                   </button>
 
-                  <div className="flex items-center justify-end gap-1.5 border-t border-neutral-900 pt-2 text-[11px]">
+                  <div className="flex items-center justify-end gap-1.5 border-t border-neutral-900 pt-2 text-[0.8125rem]">
                     {isConfirming ? (
                       <>
                         <button
@@ -291,6 +294,7 @@ export function IngestWorkspace({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

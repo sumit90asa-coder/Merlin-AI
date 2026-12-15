@@ -221,17 +221,3 @@ class CounterfactualResponse(BaseModel):
     simulated_pillar_scores: dict[str, int]
     disabled_evidence_ids: list[str]
     explanation: str
-
-
-class CopilotRequest(BaseModel):
-    report: AnalysisReport
-    question: str = Field(min_length=1, max_length=1000)
-
-
-class CopilotResponse(BaseModel):
-    answer: str
-    cited_evidence_ids: list[str] = Field(default_factory=list)
-    prompt_injection_blocked: bool = False
-    grounding_notice: str = (
-        "Grounded strictly in verified [EVID-xx] artifacts; raw email text is isolated as untrusted data."
-    )

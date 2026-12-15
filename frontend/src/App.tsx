@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 import { AuthPage } from "./components/AuthPage";
-import { CopilotDrawer } from "./components/CopilotDrawer";
-import { CounterfactualLab } from "./components/CounterfactualLab";
-import { EmailPreviewCard } from "./components/EmailPreviewCard";
-import { EvidenceGraph } from "./components/EvidenceGraph";
 import { HeroSection } from "./components/HeroSection";
-import { IngestWorkspace } from "./components/IngestWorkspace";
-import { IntentAiPanel } from "./components/IntentAiPanel";
-import { RoutingTimeline } from "./components/RoutingTimeline";
-import { SimpleVerdictCard } from "./components/SimpleVerdictCard";
-import { UrlAttachmentLab } from "./components/UrlAttachmentLab";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { UserDashboard, type DashboardSection } from "./components/UserDashboard";
 import {
   analyzeEmlFile,
   analyzeRawText,
@@ -25,25 +18,31 @@ import {
 } from "./lib/supabase";
 import type { AnalysisReport, HistoryItem } from "./types";
 
-type PageView = "landing" | "scanner" | "login" | "register";
-type TabKey = "headers" | "urls" | "intent" | "graph" | "counterfactual" | "copilot";
+type PageView = "landing" | "dashboard" | "login" | "register";
 
-function readHashView(): PageView {
+function parseHash(): { view: PageView; dashSection?: DashboardSection } {
   const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-  if (hash === "scanner" || hash === "upload-eml" || hash === "paste-email" || hash === "history") {
-    return "scanner";
+  if (hash === "dashboard") return { view: "dashboard", dashSection: "dashboard" };
+  if (hash === "scanner" || hash === "upload-eml" || hash === "paste-email") {
+    return { view: "dashboard", dashSection: "scanner" };
   }
-  if (hash === "login") return "login";
-  if (hash === "register") return "register";
-  return "landing";
+  if (hash === "history") return { view: "dashboard", dashSection: "history" };
+  if (hash === "settings") return { view: "dashboard", dashSection: "settings" };
+  if (hash === "login") return { view: "login" };
+  if (hash === "register") return { view: "register" };
+  return { view: "landing" };
 }
 
 export default function App() {
-  const [view, setView] = useState<PageView>(() => readHashView());
+  const initialHash = parseHash();
+  const [view, setView] = useState<PageView>(initialHash.view);
+  const [dashSection, setDashSection] = useState<DashboardSection>(initialHash.dashSection || "dashboard");
+  const [authReady, setAuthReady] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [pendingSection, setPendingSection] = useState<DashboardSection>("dashboard");
+
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [report, setReport] = useState<AnalysisReport | null>(null);
-  const [showDeepDive, setShowDeepDive] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>("headers");
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,16 +55,41 @@ export default function App() {
     accessToken: null,
   });
 
-  const navigate = (next: PageView, scrollTarget?: string) => {
+  const isSignedIn = session.mode !== "guest";
+
+  const navigate = (next: PageView, opts?: { section?: DashboardSection; scrollTarget?: string; reason?: string | null }) => {
     setError(null);
+    if (next === "dashboard" && !isSignedIn) {
+      setPendingSection(opts?.section || "dashboard");
+      setAuthNotice(
+        opts?.reason ||
+          "Please sign in or create an account to upload files or scan emails."
+      );
+      setView("login");
+      window.history.pushState(null, "", "#/login");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (next === "dashboard" && opts?.section) {
+      setDashSection(opts.section);
+    }
+    if (next !== "login" && next !== "register") {
+      setAuthNotice(null);
+    }
     setView(next);
-    const nextHash = next === "landing" ? "#/" : `#/${next}`;
+    const nextHash =
+      next === "landing"
+        ? "#/"
+        : next === "dashboard"
+        ? `#/${opts?.section || dashSection || "dashboard"}`
+        : `#/${next}`;
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, "", nextHash);
     }
     setTimeout(() => {
-      if (scrollTarget) {
-        document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (opts?.scrollTarget) {
+        document.getElementById(opts.scrollTarget)?.scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -84,25 +108,60 @@ export default function App() {
   };
 
   useEffect(() => {
+    let mounted = true;
     refreshMeta();
-    getAnalystSession().then(setSession);
-    const onHashChange = () => setView(readHashView());
+    getAnalystSession().then((s) => {
+      if (!mounted) return;
+      setSession(s);
+      setAuthReady(true);
+      if (s.mode === "guest" && parseHash().view === "dashboard") {
+        setPendingSection(parseHash().dashSection || "dashboard");
+        setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+        setView("login");
+        window.history.replaceState(null, "", "#/login");
+      }
+    });
+
+    const onHashChange = () => {
+      const parsed = parseHash();
+      getAnalystSession().then((s) => {
+        setSession(s);
+        if (parsed.view === "dashboard" && s.mode === "guest") {
+          setPendingSection(parsed.dashSection || "dashboard");
+          setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+          setView("login");
+          return;
+        }
+        if (parsed.dashSection) setDashSection(parsed.dashSection);
+        setView(parsed.view);
+      });
+    };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    return () => {
+      mounted = false;
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
 
-  const scrollToId = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const requireAuth = (): boolean => {
+    if (isSignedIn) return true;
+    setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+    setView("login");
+    window.history.pushState(null, "", "#/login");
+    return false;
   };
 
   const handleAnalyzeFile = async (file: File) => {
+    if (!requireAuth()) return;
     setLoading(true);
     setError(null);
     try {
       const res = await analyzeEmlFile(file);
       setReport(res);
       setHistory(await fetchHistory());
-      setTimeout(() => scrollToId("results"), 80);
+      setTimeout(() => {
+        document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze .eml file");
     } finally {
@@ -111,13 +170,16 @@ export default function App() {
   };
 
   const handleAnalyzeRaw = async (rawText: string) => {
+    if (!requireAuth()) return;
     setLoading(true);
     setError(null);
     try {
       const res = await analyzeRawText(rawText);
       setReport(res);
       setHistory(await fetchHistory());
-      setTimeout(() => scrollToId("results"), 80);
+      setTimeout(() => {
+        document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze pasted email");
     } finally {
@@ -126,11 +188,14 @@ export default function App() {
   };
 
   const handleLoadHistory = async (id: string) => {
+    if (!requireAuth()) return;
     setLoading(true);
     setError(null);
     try {
       setReport(await fetchInvestigation(id));
-      setTimeout(() => scrollToId("results"), 80);
+      setTimeout(() => {
+        document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load investigation");
     } finally {
@@ -139,6 +204,7 @@ export default function App() {
   };
 
   const handleDeleteHistory = async (id: string) => {
+    if (!requireAuth()) return;
     setDeletingId(id);
     setError(null);
     try {
@@ -153,27 +219,51 @@ export default function App() {
   };
 
   const handleAuthSuccess = async () => {
-    setSession(await getAnalystSession());
+    const nextSession = await getAnalystSession();
+    setSession(nextSession);
+    setAuthNotice(null);
     await refreshMeta();
-    navigate("scanner");
+    if (nextSession.mode !== "guest") {
+      setDashSection(pendingSection);
+      setView("dashboard");
+      window.history.pushState(null, "", `#/${pendingSection}`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSignOut = async () => {
     await signOutAnalyst();
-    setSession(await getAnalystSession());
+    const nextSession = await getAnalystSession();
+    setSession(nextSession);
+    setReport(null);
+    setView("landing");
+    window.history.pushState(null, "", "#/");
     await refreshMeta();
   };
 
-  const isSignedIn = session.mode !== "guest";
-
-  const tabs: Array<{ key: TabKey; label: string }> = [
-    { key: "headers", label: "Headers & Routing" },
-    { key: "urls", label: "Links & Attachments" },
-    { key: "intent", label: "AI Model & Tone" },
-    { key: "graph", label: "Evidence Graph" },
-    { key: "counterfactual", label: "What-If Simulator" },
-    { key: "copilot", label: "Evidence Copilot" },
-  ];
+  // Logged-in dashboard uses its own full-bleed dark-sidebar + light-workspace console layout
+  if (authReady && view === "dashboard" && isSignedIn) {
+    return (
+      <UserDashboard
+        key={dashSection}
+        session={session}
+        history={history}
+        report={report}
+        loading={loading}
+        deletingId={deletingId}
+        error={error}
+        vtConfigured={vtConfigured}
+        supabaseConfigured={supabaseConfigured}
+        initialSection={dashSection}
+        onAnalyzeFile={handleAnalyzeFile}
+        onAnalyzeRaw={handleAnalyzeRaw}
+        onLoadHistory={handleLoadHistory}
+        onDeleteHistory={handleDeleteHistory}
+        onBackHome={() => navigate("landing")}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
 
   return (
     <div id="top" className="min-h-screen flex flex-col bg-[#0a0a0a] text-neutral-100">
@@ -190,11 +280,11 @@ export default function App() {
             </svg>
             <div className="leading-none text-left">
               <div className="text-[15px] font-bold tracking-tight text-white">merlin-ai</div>
-              <div className="text-[9px] text-neutral-500 text-right tracking-wide">security.</div>
+              <div className="text-[0.7rem] text-neutral-500 text-right tracking-wide">security.</div>
             </div>
           </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-[13px] text-neutral-400">
+          <nav className="hidden md:flex items-center gap-7 text-[0.95rem] text-neutral-400">
             <button
               type="button"
               onClick={() => navigate("landing")}
@@ -204,38 +294,35 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => navigate("landing", "capabilities")}
+              onClick={() => navigate("landing", { scrollTarget: "capabilities" })}
               className="hover:text-white transition cursor-pointer"
             >
               Capabilities
             </button>
             <button
               type="button"
-              onClick={() => navigate("scanner")}
-              className={`hover:text-white transition cursor-pointer ${view === "scanner" ? "text-white font-medium" : ""}`}
-            >
-              Scanner
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("scanner", "history")}
+              onClick={() => navigate("dashboard", { section: "scanner" })}
               className="hover:text-white transition cursor-pointer"
             >
-              History
+              Scanner
             </button>
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {isSignedIn ? (
               <>
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1.5 text-[11px] text-neutral-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  <span className="max-w-[140px] truncate">{session.label}</span>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("dashboard", { section: "dashboard" })}
+                  className="rounded-[4px] border border-neutral-700 bg-[#111111] px-3.5 py-2 text-xs font-medium text-white hover:border-white transition cursor-pointer"
+                >
+                  Dashboard
+                </button>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="rounded-[4px] border border-neutral-700 bg-transparent px-3 py-2 text-xs text-neutral-300 hover:border-white hover:text-white transition cursor-pointer"
+                  className="rounded-[4px] px-3 py-2 text-xs text-neutral-400 hover:text-white transition cursor-pointer"
                 >
                   Sign Out
                 </button>
@@ -256,15 +343,15 @@ export default function App() {
                 >
                   Register
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("dashboard", { section: "scanner" })}
+                  className="rounded-[4px] bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-neutral-200 transition cursor-pointer"
+                >
+                  Scan Email
+                </button>
               </>
             )}
-            <button
-              type="button"
-              onClick={() => navigate("scanner")}
-              className="rounded-[4px] bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-neutral-200 transition cursor-pointer"
-            >
-              Scan Email
-            </button>
           </div>
         </div>
       </header>
@@ -273,7 +360,7 @@ export default function App() {
         {view === "landing" && (
           <HeroSection
             isSignedIn={isSignedIn}
-            onOpenScanner={() => navigate("scanner")}
+            onOpenScanner={() => navigate("dashboard", { section: "scanner" })}
             onOpenRegister={() => navigate("register")}
             onOpenLogin={() => navigate("login")}
           />
@@ -282,138 +369,29 @@ export default function App() {
         {(view === "login" || view === "register") && (
           <AuthPage
             initialMode={view}
+            reasonMessage={authNotice}
             onModeChange={(nextMode) => navigate(nextMode)}
             onSuccess={handleAuthSuccess}
             onBackHome={() => navigate("landing")}
           />
         )}
-
-        {view === "scanner" && (
-          <main className="mx-auto max-w-7xl px-6 py-10 space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-900 pb-5">
-              <div className="space-y-1">
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
-                  Merlin-AI Forensic Workspace
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                  Inspect any suspicious email.
-                </h1>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => scrollToId("upload-eml")}
-                  className="rounded-[4px] border border-neutral-800 bg-[#111111] px-3 py-1.5 text-neutral-300 hover:border-neutral-500 hover:text-white cursor-pointer"
-                >
-                  .eml Upload
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToId("paste-email")}
-                  className="rounded-[4px] border border-neutral-800 bg-[#111111] px-3 py-1.5 text-neutral-300 hover:border-neutral-500 hover:text-white cursor-pointer"
-                >
-                  Mail Text Box
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToId("history")}
-                  className="rounded-[4px] border border-neutral-800 bg-[#111111] px-3 py-1.5 text-neutral-300 hover:border-neutral-500 hover:text-white cursor-pointer"
-                >
-                  Saved ({history.length})
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="rounded-md border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
-                {error}
-              </div>
-            )}
-
-            <IngestWorkspace
-              history={history}
-              activeInvestigationId={report?.investigation_id ?? null}
-              loading={loading}
-              deletingId={deletingId}
-              onAnalyzeFile={handleAnalyzeFile}
-              onAnalyzeRaw={handleAnalyzeRaw}
-              onLoadHistory={handleLoadHistory}
-              onDeleteHistory={handleDeleteHistory}
-            />
-
-            {report && (
-              <div id="results" className="scroll-mt-20 space-y-6 pt-2">
-                <SimpleVerdictCard
-                  report={report}
-                  showDeepDive={showDeepDive}
-                  onToggleDeepDive={() => setShowDeepDive((v) => !v)}
-                  onOpenAiTab={() => {
-                    setShowDeepDive(true);
-                    setActiveTab("intent");
-                  }}
-                />
-
-                <EmailPreviewCard report={report} />
-
-                {showDeepDive && (
-                  <section className="rounded-md border border-neutral-800 bg-[#111111] p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {tabs.map((t) => (
-                          <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => setActiveTab(t.key)}
-                            className={`rounded-[4px] px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                              activeTab === t.key
-                                ? "bg-white text-black font-semibold"
-                                : "border border-neutral-800 bg-[#0a0a0a] text-neutral-300 hover:border-neutral-600 hover:text-white"
-                            }`}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
-                      <span className="font-mono text-[11px] text-neutral-500">
-                        Layer 2 &bull; {report.investigation_id}
-                      </span>
-                    </div>
-
-                    {activeTab === "headers" && <RoutingTimeline headers={report.headers} />}
-                    {activeTab === "urls" && (
-                      <UrlAttachmentLab
-                        urls={report.urls}
-                        attachments={report.attachments}
-                        vtEnabled={report.vt_enabled}
-                      />
-                    )}
-                    {activeTab === "intent" && <IntentAiPanel intent={report.content_intent} />}
-                    {activeTab === "graph" && <EvidenceGraph graph={report.graph} evidence={report.evidence} />}
-                    {activeTab === "counterfactual" && <CounterfactualLab report={report} />}
-                    {activeTab === "copilot" && <CopilotDrawer report={report} />}
-                  </section>
-                )}
-              </div>
-            )}
-          </main>
-        )}
       </div>
 
       <footer className="border-t border-neutral-900 bg-[#0a0a0a]">
-        <div className="mx-auto max-w-7xl px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-neutral-500">
+        <div className="mx-auto max-w-7xl px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-[0.8125rem] text-neutral-500">
           <span>Merlin-AI Security &bull; Trust headers, not hype.</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1 text-neutral-300">
-              Core: Offline Ready
+              Core: Active
             </span>
             <span className="rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1 text-neutral-400">
-              VT: {vtConfigured ? "Configured" : "Offline Fallback"}
+              VT: {vtConfigured ? "Active" : "Inactive"}
             </span>
             <span className="rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1 text-neutral-400">
               DB: {supabaseConfigured ? "Supabase" : "Local Memory"}
             </span>
             <span className="rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1 text-neutral-400">
-              Auth: {session.mode === "supabase" ? "Supabase" : session.mode === "local" ? "Local Account" : "Guest"}
+              Auth: {session.mode === "supabase" ? "Supabase" : session.mode === "local" ? "Local Account" : "Sign In Required"}
             </span>
           </div>
         </div>

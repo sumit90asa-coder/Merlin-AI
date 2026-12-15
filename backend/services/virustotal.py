@@ -30,11 +30,11 @@ async def _vt_get(endpoint: str, cache_key: str, resource_type: str, resource_va
     api_key = os.getenv("VT_API_KEY", "").strip()
     if not api_key:
         return {
-            "status": "offline_disabled",
+            "status": "unavailable",
             "malicious": 0,
             "suspicious": 0,
             "harmless": 0,
-            "plain_english": "Offline mode active (VirusTotal API key not configured).",
+            "plain_english": "VirusTotal lookup unavailable.",
         }
 
     async with _RATE_LOCK:
@@ -86,15 +86,15 @@ async def _vt_get(endpoint: str, cache_key: str, resource_type: str, resource_va
                 "malicious": 0,
                 "suspicious": 0,
                 "harmless": 0,
-                "plain_english": f"VirusTotal returned HTTP {resp.status_code}; offline analysis unaffected.",
+                "plain_english": f"VirusTotal returned HTTP {resp.status_code}.",
             }
     except Exception:
         result = {
-            "status": "offline_fallback",
+            "status": "unavailable",
             "malicious": 0,
             "suspicious": 0,
             "harmless": 0,
-            "plain_english": "VirusTotal unreachable; offline forensic analysis completed safely.",
+            "plain_english": "VirusTotal unreachable; static forensic analysis completed.",
         }
 
     if result.get("status") in ("ok", "not_found"):
