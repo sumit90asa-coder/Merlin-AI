@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/.env
+backend/models/distilbert_phishing/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# OS / IDE / Agent workspace plugins
+.DS_Store
+Thumbs.db
+.agents/

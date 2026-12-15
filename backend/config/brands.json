@@ -1,0 +1,62 @@
+[
+  {
+    "brand": "Microsoft",
+    "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com"],
+    "keywords": ["microsoft", "office365", "outlook", "onedrive", "azure", "teams"]
+  },
+  {
+    "brand": "Google",
+    "official_domains": ["google.com", "gmail.com", "accounts.google.com", "workspace.google.com"],
+    "keywords": ["google", "gmail", "gsuite", "gdrive"]
+  },
+  {
+    "brand": "GitHub",
+    "official_domains": ["github.com", "githubusercontent.com", "github.io"],
+    "keywords": ["github", "noreply@github.com"]
+  },
+  {
+    "brand": "PayPal",
+    "official_domains": ["paypal.com", "paypal.me"],
+    "keywords": ["paypal"]
+  },
+  {
+    "brand": "Amazon",
+    "official_domains": ["amazon.com", "amazon.in", "aws.amazon.com"],
+    "keywords": ["amazon", "aws", "prime"]
+  },
+  {
+    "brand": "Apple",
+    "official_domains": ["apple.com", "icloud.com"],
+    "keywords": ["apple", "icloud", "appleid"]
+  },
+  {
+    "brand": "HDFC Bank",
+    "official_domains": ["hdfcbank.com", "hdfcbank.net"],
+    "keywords": ["hdfc", "hdfcbank"]
+  },
+  {
+    "brand": "ICICI Bank",
+    "official_domains": ["icicibank.com"],
+    "keywords": ["icici", "icicibank"]
+  },
+  {
+    "brand": "State Bank of India",
+    "official_domains": ["sbi.co.in", "onlinesbi.sbi"],
+    "keywords": ["sbi", "onlinesbi", "state bank"]
+  },
+  {
+    "brand": "Chase",
+    "official_domains": ["chase.com", "jpmorgan.com"],
+    "keywords": ["chase", "jpmorgan"]
+  },
+  {
+    "brand": "DocuSign",
+    "official_domains": ["docusign.com", "docusign.net"],
+    "keywords": ["docusign"]
+  },
+  {
+    "brand": "Stripe",
+    "official_domains": ["stripe.com"],
+    "keywords": ["stripe"]
+  }
+]
