@@ -1,6 +1,8 @@
 import type {
   AnalysisReport,
   HistoryItem,
+  VoiceAnalysisReport,
+  VoiceHistoryItem,
 } from "../types";
 import { getAnalystSession } from "./supabase";
 
@@ -75,6 +77,80 @@ export async function downloadPdfReport(report: AnalysisReport): Promise<void> {
   const a = document.createElement("a");
   a.href = url;
   a.download = `merlin-ai-${report.investigation_id}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function analyzeVoiceAudio(
+  file: File,
+  onProgress?: (pct: number) => void,
+): Promise<VoiceAnalysisReport> {
+  const session = await getAnalystSession();
+  const form = new FormData();
+  form.append("file", file);
+
+  return new Promise<VoiceAnalysisReport>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${BASE}/api/voice/analyze`);
+    if (session.accessToken) {
+      xhr.setRequestHeader("Authorization", `Bearer ${session.accessToken}`);
+    }
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.round((evt.loaded / evt.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as VoiceAnalysisReport);
+        } catch {
+          reject(new Error("Invalid JSON response from voice analysis API."));
+        }
+        return;
+      }
+      let message = `HTTP ${xhr.status}`;
+      try {
+        const parsed = JSON.parse(xhr.responseText) as { detail?: string };
+        if (parsed.detail) message = parsed.detail;
+      } catch {
+        if (xhr.responseText) message = xhr.responseText;
+      }
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error("Network error uploading audio file."));
+    xhr.send(form);
+  });
+}
+
+export function fetchVoiceHistory() {
+  return request<VoiceHistoryItem[]>("/api/voice/history");
+}
+
+export function fetchVoiceInvestigation(id: string) {
+  return request<VoiceAnalysisReport>(`/api/voice/investigations/${encodeURIComponent(id)}`);
+}
+
+export function deleteVoiceInvestigation(id: string) {
+  return request<{ status: string; id: string }>(`/api/voice/investigations/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function downloadVoicePdfReport(report: VoiceAnalysisReport): Promise<void> {
+  const res = await fetch(`${BASE}/api/voice/report/pdf`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(report),
+  });
+  if (!res.ok) {
+    throw new Error(`Voice PDF export failed (HTTP ${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `roottrace-voice-${report.investigation_id}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }

@@ -3,6 +3,7 @@ import { AuthPage } from "./components/AuthPage";
 import { HeroSection } from "./components/HeroSection";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { UserDashboard, type DashboardSection } from "./components/UserDashboard";
+import { VoiceIntelWorkspace } from "./components/VoiceIntelWorkspace";
 import {
   analyzeEmlFile,
   analyzeRawText,
@@ -18,7 +19,7 @@ import {
 } from "./lib/supabase";
 import type { AnalysisReport, HistoryItem } from "./types";
 
-type PageView = "landing" | "dashboard" | "login" | "register";
+type PageView = "landing" | "dashboard" | "voice" | "login" | "register";
 
 function parseHash(): { view: PageView; dashSection?: DashboardSection } {
   const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
@@ -28,6 +29,7 @@ function parseHash(): { view: PageView; dashSection?: DashboardSection } {
   }
   if (hash === "history") return { view: "dashboard", dashSection: "history" };
   if (hash === "settings") return { view: "dashboard", dashSection: "settings" };
+  if (hash === "voice" || hash === "voice-forensics") return { view: "voice" };
   if (hash === "login") return { view: "login" };
   if (hash === "register") return { view: "register" };
   return { view: "landing" };
@@ -304,12 +306,26 @@ export default function App() {
               onClick={() => navigate("dashboard", { section: "scanner" })}
               className="hover:text-white transition cursor-pointer"
             >
-              Scanner
+              Email Scanner
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("voice")}
+              className={`hover:text-white transition cursor-pointer ${view === "voice" ? "text-white font-medium" : ""}`}
+            >
+              Voice Forensics
             </button>
           </nav>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => navigate("voice")}
+              className="rounded-[4px] border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:border-white hover:text-white transition cursor-pointer"
+            >
+              Voice AI
+            </button>
             {isSignedIn ? (
               <>
                 <button
@@ -361,10 +377,13 @@ export default function App() {
           <HeroSection
             isSignedIn={isSignedIn}
             onOpenScanner={() => navigate("dashboard", { section: "scanner" })}
+            onOpenVoice={() => navigate("voice")}
             onOpenRegister={() => navigate("register")}
             onOpenLogin={() => navigate("login")}
           />
         )}
+
+        {view === "voice" && <VoiceIntelWorkspace />}
 
         {(view === "login" || view === "register") && (
           <AuthPage

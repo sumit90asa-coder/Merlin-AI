@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fpdf import FPDF, XPos, YPos
 
-from backend.schemas import AnalysisReport
+from backend.schemas import AnalysisReport, VoiceAnalysisReport
 
 _DARK = (17, 17, 17)
 _INK = (20, 20, 20)
@@ -510,5 +510,92 @@ def generate_pdf_report(report: AnalysisReport) -> bytes:
     pdf.set_font(sf, "", 8.0)
     pdf.set_text_color(*_MUTED)
     pdf.cell(content_w - 7, 4.2, "Note: Links were never opened. Server IP location only shows mail path, not who sent the email.")
+
+    return bytes(pdf.output())
+
+
+def generate_voice_pdf_report(report: VoiceAnalysisReport) -> bytes:
+    """Render a calibrated Voice & Audio Deepfake Forensic Dossier as a binary PDF via fpdf2."""
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=14)
+    pdf.add_page()
+    w = pdf.epw
+
+    def line_cell(h: float, text: str, fill: bool = False) -> None:
+        pdf.set_x(pdf.l_margin)
+        pdf.cell(w, h, _clean(text, False), new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=fill)
+
+    def block(h: float, text: str, fill: bool = False) -> None:
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(w, h, _clean(text, False), new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=fill, wrapmode="CHAR")
+
+    pdf.set_fill_color(15, 23, 42)
+    pdf.rect(0, 0, 210, 26, style="F")
+    pdf.set_text_color(56, 189, 248)
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_xy(pdf.l_margin, 6)
+    line_cell(7, "ROOTTRACE / Merlin-AI - Voice & Audio Forensic Report")
+    pdf.set_text_color(203, 213, 225)
+    pdf.set_font("Helvetica", "", 9)
+    line_cell(5, f"ID: {report.investigation_id} | Analyzed: {report.analyzed_at[:19]} UTC | Model: {report.model_id}")
+
+    pdf.set_y(31)
+    if report.risk_category == "HIGH":
+        pdf.set_fill_color(153, 27, 27)
+    elif report.risk_category == "MEDIUM":
+        pdf.set_fill_color(180, 83, 9)
+    else:
+        pdf.set_fill_color(22, 101, 52)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 12)
+    block(
+        7,
+        f"  {report.risk_category} RISK ({report.risk_score}/100) | Classification: {report.classification} | Confidence: {report.analysis_confidence}",
+        fill=True,
+    )
+
+    pdf.ln(2)
+    pdf.set_fill_color(241, 245, 249)
+    pdf.set_text_color(15, 23, 42)
+    pdf.set_font("Helvetica", "B", 10)
+    line_cell(6, "Score Explanation & Calibration:", fill=True)
+    pdf.set_font("Helvetica", "", 9)
+    block(4.8, report.explanation, fill=True)
+    block(4.5, f"Calibration: {report.calibration_method}", fill=True)
+
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "B", 11)
+    line_cell(6, "Audio Artifact & Model Telemetry")
+    pdf.set_font("Helvetica", "", 9)
+    for line in [
+        f"Filename: {report.filename} ({report.file_size_bytes} bytes, {report.detected_format}/{report.codec})",
+        f"SHA-256: {report.sha256}",
+        f"Duration: {report.duration_seconds}s | Source: {report.original_sample_rate} Hz, {report.original_channels} ch -> {report.processed_sample_rate} Hz mono",
+        f"Raw Probabilities: REAL-LIKE={report.real_probability:.1%} | FAKE-LIKE={report.fake_probability:.1%} | Calibrated P(fake)={report.calibrated_fake_probability:.1%}",
+        f"Model: {report.model_id} ({report.model_version}) | Backend: {report.inference_backend}",
+        f"Inference: {report.processing_time_ms} ms on {report.device.upper()} ({report.chunk_count} window(s))",
+    ]:
+        block(4.8, line)
+
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "B", 11)
+    line_cell(6, f"Evidence & Signal Indicators ({len(report.evidence)} item(s))")
+    for ev in report.evidence:
+        pdf.set_font("Helvetica", "B", 9)
+        block(4.8, f"[{ev.id}] {ev.title} ({ev.severity.upper()} | {ev.epistemic_type} | {ev.metric})")
+        pdf.set_font("Helvetica", "", 8.8)
+        block(4.5, f"  {ev.detail}")
+        pdf.ln(0.8)
+
+    pdf.ln(2)
+    pdf.set_fill_color(254, 243, 199)
+    pdf.set_text_color(120, 53, 15)
+    pdf.set_font("Helvetica", "B", 9.5)
+    line_cell(6, "Security, Epistemic & Model Limitations", fill=True)
+    pdf.set_font("Helvetica", "", 8.5)
+    block(4.5, report.epistemic_notice, fill=True)
+    block(4.5, report.sandbox_notice, fill=True)
+    for lim in report.limitations:
+        block(4.5, f"- {lim}", fill=True)
 
     return bytes(pdf.output())

@@ -3,9 +3,10 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from backend.schemas import AnalysisReport
+from backend.schemas import AnalysisReport, VoiceAnalysisReport
 
 _MEMORY_HISTORY: dict[str, dict[str, Any]] = {}
+_MEMORY_VOICE_HISTORY: dict[str, dict[str, Any]] = {}
 _MEMORY_VT_CACHE: dict[str, dict[str, Any]] = {}
 _SUPABASE_CLIENT: Any = None
 _SUPABASE_INIT_DONE = False
@@ -188,6 +189,50 @@ def get_vt_cache(cache_key: str) -> dict[str, Any] | None:
             return res.data[0]["result_json"]
     except Exception:
         pass
+
+
+def save_voice_investigation(report: VoiceAnalysisReport, user_id: str | None = None) -> None:
+    """Persist VoiceAnalysisReport to bounded in-memory history (isolated from email SQL schema)."""
+    _MEMORY_VOICE_HISTORY[report.investigation_id] = {"user_id": user_id, "report": report.model_dump()}
+    if len(_MEMORY_VOICE_HISTORY) > 100:
+        oldest = next(iter(_MEMORY_VOICE_HISTORY))
+        _MEMORY_VOICE_HISTORY.pop(oldest, None)
+
+
+def get_voice_investigation(investigation_id: str, user_id: str | None = None) -> VoiceAnalysisReport | None:
+    entry = _MEMORY_VOICE_HISTORY.get(investigation_id)
+    if entry and (entry["user_id"] is None or entry["user_id"] == user_id):
+        return VoiceAnalysisReport.model_validate(entry["report"])
+    return None
+
+
+def delete_voice_investigation(investigation_id: str, user_id: str | None = None) -> bool:
+    entry = _MEMORY_VOICE_HISTORY.get(investigation_id)
+    if entry and (entry["user_id"] is None or entry["user_id"] == user_id):
+        _MEMORY_VOICE_HISTORY.pop(investigation_id, None)
+        return True
+    return False
+
+
+def list_voice_investigations(limit: int = 25, user_id: str | None = None) -> list[dict[str, Any]]:
+    items = [
+        e["report"]
+        for e in _MEMORY_VOICE_HISTORY.values()
+        if e["user_id"] is None or e["user_id"] == user_id
+    ][-limit:]
+    items.reverse()
+    return [
+        {
+            "id": r["investigation_id"],
+            "filename": r["filename"],
+            "risk_score": r["risk_score"],
+            "risk_category": r["risk_category"],
+            "classification": r["classification"],
+            "duration_seconds": r["duration_seconds"],
+            "analyzed_at": r["analyzed_at"],
+        }
+        for r in items
+    ]
     return None
 
 
@@ -207,3 +252,47 @@ def set_vt_cache(cache_key: str, resource_type: str, resource_value: str, result
         ).execute()
     except Exception:
         pass
+
+
+def save_voice_investigation(report: VoiceAnalysisReport, user_id: str | None = None) -> None:
+    """Persist VoiceAnalysisReport to bounded in-memory history (isolated from email SQL schema)."""
+    _MEMORY_VOICE_HISTORY[report.investigation_id] = {"user_id": user_id, "report": report.model_dump()}
+    if len(_MEMORY_VOICE_HISTORY) > 100:
+        oldest = next(iter(_MEMORY_VOICE_HISTORY))
+        _MEMORY_VOICE_HISTORY.pop(oldest, None)
+
+
+def get_voice_investigation(investigation_id: str, user_id: str | None = None) -> VoiceAnalysisReport | None:
+    entry = _MEMORY_VOICE_HISTORY.get(investigation_id)
+    if entry and (entry["user_id"] is None or entry["user_id"] == user_id):
+        return VoiceAnalysisReport.model_validate(entry["report"])
+    return None
+
+
+def delete_voice_investigation(investigation_id: str, user_id: str | None = None) -> bool:
+    entry = _MEMORY_VOICE_HISTORY.get(investigation_id)
+    if entry and (entry["user_id"] is None or entry["user_id"] == user_id):
+        _MEMORY_VOICE_HISTORY.pop(investigation_id, None)
+        return True
+    return False
+
+
+def list_voice_investigations(limit: int = 25, user_id: str | None = None) -> list[dict[str, Any]]:
+    items = [
+        e["report"]
+        for e in _MEMORY_VOICE_HISTORY.values()
+        if e["user_id"] is None or e["user_id"] == user_id
+    ][-limit:]
+    items.reverse()
+    return [
+        {
+            "id": r["investigation_id"],
+            "filename": r["filename"],
+            "risk_score": r["risk_score"],
+            "risk_category": r["risk_category"],
+            "classification": r["classification"],
+            "duration_seconds": r["duration_seconds"],
+            "analyzed_at": r["analyzed_at"],
+        }
+        for r in items
+    ]

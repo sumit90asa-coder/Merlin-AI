@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import html
+import logging
 import os
 import uuid
 from datetime import datetime, timezone
@@ -8,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
@@ -27,22 +29,36 @@ from backend.engine.pytorch_model import (
 )
 from backend.engine.safety_gate import validate_payload_size
 from backend.engine.url_domain_intel import analyze_urls_and_domains
+from backend.engine.voice_deepfake import (
+    MAX_AUDIO_BYTES,
+    VOICE_MODEL_ID,
+    AudioValidationError,
+    analyze_voice_audio,
+    get_voice_runtime,
+)
 from backend.schemas import (
     AnalysisReport,
     CounterfactualRequest,
     CounterfactualResponse,
     RawEmailRequest,
+    VoiceAnalysisReport,
 )
-from backend.services.pdf_report import generate_pdf_report
+from backend.services.pdf_report import generate_pdf_report, generate_voice_pdf_report
 from backend.services.supabase_client import (
     delete_investigation,
+    delete_voice_investigation,
     get_investigation,
+    get_voice_investigation,
     is_supabase_configured,
     list_investigations,
+    list_voice_investigations,
     resolve_user_id_from_jwt,
     save_investigation,
+    save_voice_investigation,
 )
 from backend.services.virustotal import enrich_with_virustotal, is_vt_configured
+
+logger = logging.getLogger("merlin_ai")
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -61,9 +77,13 @@ app.add_middleware(
 
 @app.on_event("startup")
 def _warm_pytorch_model() -> None:
-    # Ensures local phishing_model.pt and DistilBERT weights are warmed on boot
+    # Ensures local phishing_model.pt, DistilBERT, and Tamarillo INT8 ONNX voice model warm once on boot
     get_model()
     get_distilbert_model()
+    try:
+        get_voice_runtime()
+    except Exception as exc:
+        logger.warning("Voice model warmup deferred until first request: %s", exc)
 
 
 async def _run_pipeline(
@@ -160,6 +180,7 @@ def health() -> dict[str, object]:
         "offline_ready": True,
         "vt_configured": is_vt_configured(),
         "supabase_configured": is_supabase_configured(),
+        "voice_model": VOICE_MODEL_ID,
     }
 
 
@@ -260,6 +281,73 @@ def download_html_report(
     return HTMLResponse(
         content=doc,
         headers={"Content-Disposition": f'attachment; filename="merlin-ai-{report.investigation_id}.html"'},
+    )
+
+
+@app.post("/api/voice/analyze", response_model=VoiceAnalysisReport)
+async def analyze_voice(
+    file: UploadFile = File(...),
+    email_investigation_id: str | None = Form(default=None),
+    authorization: str | None = Header(default=None),
+) -> VoiceAnalysisReport:
+    # Read bounded chunk (+1 byte) so oversized uploads fail fast without buffering arbitrary payloads
+    raw = await file.read(MAX_AUDIO_BYTES + 1)
+    try:
+        if len(raw) > MAX_AUDIO_BYTES:
+            raise AudioValidationError(f"Audio file exceeds {MAX_AUDIO_BYTES // (1024 * 1024)} MB safety limit.")
+        report = await asyncio.to_thread(
+            analyze_voice_audio,
+            raw,
+            file.filename or "audio.wav",
+            file.content_type or "application/octet-stream",
+            email_investigation_id.strip() if email_investigation_id else None,
+        )
+    except AudioValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Voice analysis failed")
+        raise HTTPException(status_code=500, detail=f"Voice analysis failed: {exc}") from exc
+    finally:
+        await file.close()
+
+    save_voice_investigation(report, user_id=resolve_user_id_from_jwt(authorization))
+    return report
+
+
+@app.get("/api/voice/history")
+def voice_history(authorization: str | None = Header(default=None)) -> list[dict[str, object]]:
+    return list_voice_investigations(limit=25, user_id=resolve_user_id_from_jwt(authorization))
+
+
+@app.get("/api/voice/investigations/{investigation_id}", response_model=VoiceAnalysisReport)
+def fetch_voice_investigation(
+    investigation_id: str,
+    authorization: str | None = Header(default=None),
+) -> VoiceAnalysisReport:
+    report = get_voice_investigation(investigation_id, user_id=resolve_user_id_from_jwt(authorization))
+    if not report:
+        raise HTTPException(status_code=404, detail="Voice investigation not found.")
+    return report
+
+
+@app.delete("/api/voice/investigations/{investigation_id}")
+def remove_voice_investigation(
+    investigation_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict[str, str]:
+    removed = delete_voice_investigation(investigation_id, user_id=resolve_user_id_from_jwt(authorization))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Voice investigation not found.")
+    return {"status": "deleted", "id": investigation_id}
+
+
+@app.post("/api/voice/report/pdf")
+def export_voice_pdf_report(report: VoiceAnalysisReport) -> Response:
+    pdf_bytes = generate_voice_pdf_report(report)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="roottrace-voice-{report.investigation_id}.pdf"'},
     )
 
 

@@ -221,3 +221,62 @@ class CounterfactualResponse(BaseModel):
     simulated_pillar_scores: dict[str, int]
     disabled_evidence_ids: list[str]
     explanation: str
+
+
+VoiceRiskCategory = Literal["LOW", "MEDIUM", "HIGH"]
+VoiceClassification = Literal["REAL-LIKE", "FAKE-LIKE"]
+
+
+class VoiceEvidenceItem(BaseModel):
+    id: str
+    severity: Literal["info", "low", "medium", "high"]
+    title: str
+    detail: str
+    epistemic_type: Literal["ml_signal", "deterministic_fact", "static_heuristic"]
+    metric: str = ""
+
+
+class VoiceAnalysisReport(BaseModel):
+    investigation_id: str
+    analyzed_at: str
+    filename: str
+    file_size_bytes: int
+    sha256: str
+    declared_content_type: str
+    detected_format: str
+    codec: str
+    duration_seconds: float
+    original_sample_rate: int
+    original_channels: int
+    processed_sample_rate: int = 16000
+    risk_score: int = Field(ge=0, le=100)
+    risk_category: VoiceRiskCategory
+    classification: VoiceClassification
+    model_confidence: float = Field(ge=0.0, le=1.0)
+    real_probability: float = Field(ge=0.0, le=1.0)
+    fake_probability: float = Field(ge=0.0, le=1.0)
+    calibrated_fake_probability: float = Field(ge=0.0, le=1.0)
+    analysis_confidence: ConfidenceLevel
+    confidence_reason: str
+    explanation: str
+    calibration_method: str
+    model_id: str
+    model_version: str = "v2 (DistilHuBERT-23.7M / Apache-2.0)"
+    inference_backend: str = "ONNX Runtime INT8"
+    device: str
+    processing_time_ms: int
+    chunk_count: int = 1
+    chunk_fake_probabilities: list[float] = Field(default_factory=list)
+    waveform_peaks: list[float] = Field(default_factory=list)
+    signal_metrics: dict[str, float] = Field(default_factory=dict)
+    evidence: list[VoiceEvidenceItem] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    correlated_email_investigation_id: Optional[str] = None
+    epistemic_notice: str = (
+        "AI voice deepfake detection evaluates acoustic patterns only. A score or classification is a "
+        "probabilistic model signal — NOT proof of speaker identity, authenticity, or fraud."
+    )
+    sandbox_notice: str = (
+        "Isolated In-Memory Audio Sandbox: Container decoded in memory without shell execution; "
+        "untrusted file metadata tags ignored."
+    )

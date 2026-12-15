@@ -185,6 +185,86 @@ class MerlinAIPipelineTests(unittest.TestCase):
         self.assertEqual(r_news.status_code, 200)
         self.assertEqual(r_news.json()["plain_verdict"], "Looks Safe")
 
+    def test_voice_deepfake_pipeline_and_security(self) -> None:
+        import io
+        import av
+        import numpy as np
+
+        def make_audio_bytes(fmt: str, codec: str, duration_s: float, sample_rate: int = 16000) -> bytes:
+            t = np.linspace(0, duration_s, int(sample_rate * duration_s), endpoint=False)
+            sig = (0.35 * np.sin(2 * np.pi * 210 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 4 * t))).astype(np.float32)
+            pcm = (sig * 32767).astype(np.int16).reshape(1, -1)
+            buf = io.BytesIO()
+            container = av.open(buf, mode="w", format=fmt)
+            stream = container.add_stream(codec, rate=sample_rate)
+            stream.cctx.layout = "mono"
+            frame = av.AudioFrame.from_ndarray(pcm, format="s16", layout="mono")
+            frame.sample_rate = sample_rate
+            for pkt in stream.encode(frame):
+                container.mux(pkt)
+            for pkt in stream.encode(None):
+                container.mux(pkt)
+            container.close()
+            return buf.getvalue()
+
+        # 1. Valid WAV upload -> pretrained model inference -> PDF export -> history/delete
+        wav_bytes = make_audio_bytes("wav", "pcm_s16le", 1.5, 16000)
+        r_wav = client.post(
+            "/api/voice/analyze",
+            files={"file": ("voicemail.wav", wav_bytes, "audio/wav")},
+        )
+        self.assertEqual(r_wav.status_code, 200)
+        rep = r_wav.json()
+        self.assertEqual(rep["model_id"], "Tamarillo/voice-deepfake-guard-tiny-en")
+        self.assertIn("ONNX", rep["inference_backend"])
+        self.assertGreaterEqual(rep["risk_score"], 0)
+        self.assertLessEqual(rep["risk_score"], 100)
+        self.assertIn(rep["risk_category"], {"LOW", "MEDIUM", "HIGH"})
+        self.assertIn(rep["classification"], {"REAL-LIKE", "FAKE-LIKE"})
+        self.assertAlmostEqual(rep["real_probability"] + rep["fake_probability"], 1.0, places=2)
+        self.assertEqual(len(rep["sha256"]), 64)
+        self.assertEqual(len(rep["waveform_peaks"]), 120)
+        self.assertTrue(len(rep["evidence"]) >= 1)
+        self.assertTrue(len(rep["limitations"]) >= 1)
+
+        # 2. MP3 upload (compressed, non-WAV) decodes and analyzes cleanly
+        mp3_bytes = make_audio_bytes("mp3", "libmp3lame", 1.2, 22050)
+        r_mp3 = client.post(
+            "/api/voice/analyze",
+            files={"file": ("clip.mp3", mp3_bytes, "audio/mpeg")},
+        )
+        self.assertEqual(r_mp3.status_code, 200)
+        self.assertEqual(r_mp3.json()["processed_sample_rate"], 16000)
+
+        # 3. History, PDF report, and deletion
+        hist = client.get("/api/voice/history")
+        self.assertEqual(hist.status_code, 200)
+        self.assertTrue(any(h["id"] == rep["investigation_id"] for h in hist.json()))
+
+        pdf_resp = client.post("/api/voice/report/pdf", json=rep)
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp.headers["content-type"], "application/pdf")
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+
+        del_resp = client.delete(f"/api/voice/investigations/{rep['investigation_id']}")
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertEqual(client.get(f"/api/voice/investigations/{rep['investigation_id']}").status_code, 404)
+
+        # 4. Security & validation guards: spoofed HTML masquerading as .wav, bad extension, short audio
+        self.assertEqual(
+            client.post("/api/voice/analyze", files={"file": ("spoof.wav", b"<html><script>alert(1)</script></html>", "audio/wav")}).status_code,
+            400,
+        )
+        self.assertEqual(
+            client.post("/api/voice/analyze", files={"file": ("payload.exe", wav_bytes, "application/octet-stream")}).status_code,
+            400,
+        )
+        tiny_wav = make_audio_bytes("wav", "pcm_s16le", 0.1, 16000)
+        self.assertEqual(
+            client.post("/api/voice/analyze", files={"file": ("tiny.wav", tiny_wav, "audio/wav")}).status_code,
+            400,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

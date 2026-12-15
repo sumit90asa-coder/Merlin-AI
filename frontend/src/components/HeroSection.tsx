@@ -146,12 +146,13 @@ const CAPABILITIES = [
 
 interface Props {
   onOpenScanner: () => void;
+  onOpenVoice: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
   isSignedIn: boolean;
 }
 
-export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSignedIn }: Props) {
+export function HeroSection({ onOpenScanner, onOpenVoice, onOpenRegister, onOpenLogin, isSignedIn }: Props) {
   return (
     <div className="bg-[#0a0a0a]">
       {/* Primary Hero */}
@@ -182,6 +183,13 @@ export function HeroSection({ onOpenScanner, onOpenRegister, onOpenLogin, isSign
                 className="inline-flex items-center gap-2 rounded-[4px] bg-white px-6 py-3 text-xs font-semibold text-black hover:bg-neutral-200 transition cursor-pointer"
               >
                 Open Email Scanner <span aria-hidden="true">&rarr;</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenVoice}
+                className="rounded-[4px] border border-neutral-700 bg-transparent px-6 py-3 text-xs font-medium text-neutral-200 hover:border-white hover:text-white transition cursor-pointer"
+              >
+                Voice Deepfake Check
               </button>
               {isSignedIn ? (
                 <button

@@ -180,3 +180,65 @@ export interface HistoryItem {
   confidence: ConfidenceLevel;
   created_at: string;
 }
+
+export type VoiceRiskCategory = "LOW" | "MEDIUM" | "HIGH";
+export type VoiceClassification = "REAL-LIKE" | "FAKE-LIKE";
+
+export interface VoiceEvidenceItem {
+  id: string;
+  severity: "info" | "low" | "medium" | "high";
+  title: string;
+  detail: string;
+  epistemic_type: "ml_signal" | "deterministic_fact" | "static_heuristic";
+  metric: string;
+}
+
+export interface VoiceAnalysisReport {
+  investigation_id: string;
+  analyzed_at: string;
+  filename: string;
+  file_size_bytes: number;
+  sha256: string;
+  declared_content_type: string;
+  detected_format: string;
+  codec: string;
+  duration_seconds: number;
+  original_sample_rate: number;
+  original_channels: number;
+  processed_sample_rate: number;
+  risk_score: number;
+  risk_category: VoiceRiskCategory;
+  classification: VoiceClassification;
+  model_confidence: number;
+  real_probability: number;
+  fake_probability: number;
+  calibrated_fake_probability: number;
+  analysis_confidence: ConfidenceLevel;
+  confidence_reason: string;
+  explanation: string;
+  calibration_method: string;
+  model_id: string;
+  model_version: string;
+  inference_backend: string;
+  device: string;
+  processing_time_ms: number;
+  chunk_count: number;
+  chunk_fake_probabilities: number[];
+  waveform_peaks: number[];
+  signal_metrics: Record<string, number>;
+  evidence: VoiceEvidenceItem[];
+  limitations: string[];
+  correlated_email_investigation_id?: string | null;
+  epistemic_notice: string;
+  sandbox_notice: string;
+}
+
+export interface VoiceHistoryItem {
+  id: string;
+  filename: string;
+  risk_score: number;
+  risk_category: VoiceRiskCategory;
+  classification: VoiceClassification;
+  duration_seconds: number;
+  analyzed_at: string;
+}

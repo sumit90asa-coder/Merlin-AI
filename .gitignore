@@ -5,6 +5,7 @@ __pycache__/
 venv/
 backend/.env
 backend/models/distilbert_phishing/
+backend/models/voice_deepfake_tamarillo/
 
 # Node / Frontend
 frontend/node_modules/
