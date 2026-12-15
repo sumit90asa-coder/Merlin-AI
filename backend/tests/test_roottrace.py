@@ -62,6 +62,13 @@ class MerlinAIPipelineTests(unittest.TestCase):
         self.assertTrue(r.json()["offline_ready"])
         self.assertEqual(client.get("/api/samples").status_code, 404)
 
+        me_anon = client.get("/api/auth/me")
+        self.assertEqual(me_anon.status_code, 200)
+        self.assertFalse(me_anon.json()["authenticated"])
+        me_bad = client.get("/api/auth/me", headers={"Authorization": "Bearer invalid.jwt.token"})
+        self.assertEqual(me_bad.status_code, 200)
+        self.assertFalse(me_bad.json()["authenticated"])
+
     def test_two_layer_forensics_and_pdf_export(self) -> None:
         r_legit = client.post(
             "/api/analyze/eml",

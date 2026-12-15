@@ -64,9 +64,12 @@ export function getHtmlReportUrl(investigationId: string): string {
 }
 
 export async function downloadPdfReport(report: AnalysisReport): Promise<void> {
+  const session = await getAnalystSession();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
   const res = await fetch(`${BASE}/api/report/pdf`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(report),
   });
   if (!res.ok) {
@@ -138,9 +141,12 @@ export function deleteVoiceInvestigation(id: string) {
 }
 
 export async function downloadVoicePdfReport(report: VoiceAnalysisReport): Promise<void> {
+  const session = await getAnalystSession();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
   const res = await fetch(`${BASE}/api/voice/report/pdf`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(report),
   });
   if (!res.ok) {

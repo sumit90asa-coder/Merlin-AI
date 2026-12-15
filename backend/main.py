@@ -52,6 +52,7 @@ from backend.services.supabase_client import (
     is_supabase_configured,
     list_investigations,
     list_voice_investigations,
+    resolve_user_from_jwt,
     resolve_user_id_from_jwt,
     save_investigation,
     save_voice_investigation,
@@ -181,6 +182,17 @@ def health() -> dict[str, object]:
         "vt_configured": is_vt_configured(),
         "supabase_configured": is_supabase_configured(),
         "voice_model": VOICE_MODEL_ID,
+    }
+
+
+@app.get("/api/auth/me")
+def auth_me(authorization: str | None = Header(default=None)) -> dict[str, object]:
+    user = resolve_user_from_jwt(authorization)
+    return {
+        "authenticated": user is not None,
+        "user_id": user["user_id"] if user else None,
+        "email": user["email"] if user else None,
+        "supabase_configured": is_supabase_configured(),
     }
 
 

@@ -6,10 +6,11 @@ interface Props {
   reasonMessage?: string | null;
   onModeChange: (mode: "login" | "register") => void;
   onSuccess: () => void;
+  onContinueGuest?: () => void;
   onBackHome: () => void;
 }
 
-export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, onBackHome }: Props) {
+export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, onContinueGuest, onBackHome }: Props) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -242,6 +243,18 @@ export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, 
               {isRegister ? "Sign in" : "Create an account"}
             </button>
           </p>
+
+          {onContinueGuest && (
+            <div className="pt-3 border-t border-neutral-800/80 text-center">
+              <button
+                type="button"
+                onClick={onContinueGuest}
+                className="w-full rounded-[4px] border border-neutral-700 bg-[#0a0a0a] px-4 py-2.5 text-xs font-medium text-neutral-300 hover:border-white hover:text-white transition cursor-pointer"
+              >
+                Continue in Guest Mode (Demo) &rarr;
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </section>

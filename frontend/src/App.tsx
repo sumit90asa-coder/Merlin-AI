@@ -13,8 +13,11 @@ import {
   fetchInvestigation,
 } from "./lib/api";
 import {
+  enterGuestMode,
   getAnalystSession,
+  isGuestModeActive,
   signOutAnalyst,
+  subscribeAuthChanges,
   type AnalystSession,
 } from "./lib/supabase";
 import type { AnalysisReport, HistoryItem } from "./types";
@@ -50,6 +53,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [vtConfigured, setVtConfigured] = useState(false);
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
+  const [guestMode, setGuestMode] = useState<boolean>(() => isGuestModeActive());
   const [session, setSession] = useState<AnalystSession>({
     mode: "guest",
     label: "Guest",
@@ -58,14 +62,15 @@ export default function App() {
   });
 
   const isSignedIn = session.mode !== "guest";
+  const hasWorkspaceAccess = isSignedIn || guestMode;
 
   const navigate = (next: PageView, opts?: { section?: DashboardSection; scrollTarget?: string; reason?: string | null }) => {
     setError(null);
-    if (next === "dashboard" && !isSignedIn) {
+    if (next === "dashboard" && !hasWorkspaceAccess) {
       setPendingSection(opts?.section || "dashboard");
       setAuthNotice(
         opts?.reason ||
-        "Please sign in or create an account to upload files or scan emails."
+        "Please sign in, create an account, or continue in Guest Mode to scan emails."
       );
       setView("login");
       window.history.pushState(null, "", "#/login");
@@ -116,21 +121,28 @@ export default function App() {
       if (!mounted) return;
       setSession(s);
       setAuthReady(true);
-      if (s.mode === "guest" && parseHash().view === "dashboard") {
+      const guestActive = isGuestModeActive();
+      if (s.mode === "guest" && !guestActive && parseHash().view === "dashboard") {
         setPendingSection(parseHash().dashSection || "dashboard");
-        setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+        setAuthNotice("Please sign in, create an account, or continue in Guest Mode to scan emails.");
         setView("login");
         window.history.replaceState(null, "", "#/login");
       }
+    });
+
+    const unsubAuth = subscribeAuthChanges((nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      if (nextSession.mode !== "guest") setGuestMode(false);
     });
 
     const onHashChange = () => {
       const parsed = parseHash();
       getAnalystSession().then((s) => {
         setSession(s);
-        if (parsed.view === "dashboard" && s.mode === "guest") {
+        if (parsed.view === "dashboard" && s.mode === "guest" && !isGuestModeActive()) {
           setPendingSection(parsed.dashSection || "dashboard");
-          setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+          setAuthNotice("Please sign in, create an account, or continue in Guest Mode to scan emails.");
           setView("login");
           return;
         }
@@ -141,13 +153,14 @@ export default function App() {
     window.addEventListener("hashchange", onHashChange);
     return () => {
       mounted = false;
+      unsubAuth();
       window.removeEventListener("hashchange", onHashChange);
     };
   }, []);
 
   const requireAuth = (): boolean => {
-    if (isSignedIn) return true;
-    setAuthNotice("Please sign in or create an account to upload files or scan emails.");
+    if (hasWorkspaceAccess) return true;
+    setAuthNotice("Please sign in, create an account, or continue in Guest Mode to scan emails.");
     setView("login");
     window.history.pushState(null, "", "#/login");
     return false;
@@ -226,6 +239,7 @@ export default function App() {
     setAuthNotice(null);
     await refreshMeta();
     if (nextSession.mode !== "guest") {
+      setGuestMode(false);
       setDashSection(pendingSection);
       setView("dashboard");
       window.history.pushState(null, "", `#/${pendingSection}`);
@@ -233,9 +247,21 @@ export default function App() {
     }
   };
 
+  const handleContinueGuest = async () => {
+    enterGuestMode();
+    setGuestMode(true);
+    setAuthNotice(null);
+    await refreshMeta();
+    setDashSection(pendingSection);
+    setView("dashboard");
+    window.history.pushState(null, "", `#/${pendingSection}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleSignOut = async () => {
     await signOutAnalyst();
     const nextSession = await getAnalystSession();
+    setGuestMode(false);
     setSession(nextSession);
     setReport(null);
     setView("landing");
@@ -243,8 +269,8 @@ export default function App() {
     await refreshMeta();
   };
 
-  // Logged-in dashboard uses its own full-bleed dark-sidebar + light-workspace console layout
-  if (authReady && view === "dashboard" && isSignedIn) {
+  // Logged-in or Guest Demo dashboard uses its own full-bleed dark-sidebar + light-workspace console layout
+  if (authReady && view === "dashboard" && hasWorkspaceAccess) {
     return (
       <UserDashboard
         key={dashSection}
@@ -268,7 +294,7 @@ export default function App() {
   }
 
   const handleOpenAudio = () => {
-    if (isSignedIn) {
+    if (hasWorkspaceAccess) {
       navigate("dashboard", { section: "audio" });
     } else {
       navigate("voice");
@@ -327,7 +353,7 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {isSignedIn ? (
+            {hasWorkspaceAccess ? (
               <>
                 <button
                   type="button"
@@ -341,7 +367,7 @@ export default function App() {
                   onClick={handleSignOut}
                   className="rounded-[4px] px-3 py-2 text-xs text-neutral-400 hover:text-white transition cursor-pointer"
                 >
-                  Sign Out
+                  {isSignedIn ? "Sign Out" : "Exit Guest"}
                 </button>
               </>
             ) : (
@@ -376,7 +402,7 @@ export default function App() {
       <div className="flex-1">
         {view === "landing" && (
           <HeroSection
-            isSignedIn={isSignedIn}
+            isSignedIn={hasWorkspaceAccess}
             onOpenScanner={() => navigate("dashboard", { section: "scanner" })}
             onOpenVoice={handleOpenAudio}
             onOpenRegister={() => navigate("register")}
@@ -392,6 +418,7 @@ export default function App() {
             reasonMessage={authNotice}
             onModeChange={(nextMode) => navigate(nextMode)}
             onSuccess={handleAuthSuccess}
+            onContinueGuest={handleContinueGuest}
             onBackHome={() => navigate("landing")}
           />
         )}
@@ -411,7 +438,7 @@ export default function App() {
               DB: {supabaseConfigured ? "Supabase" : "Local Memory"}
             </span>
             <span className="rounded-[4px] border border-neutral-800 bg-[#111111] px-2.5 py-1 text-neutral-400">
-              Auth: {session.mode === "supabase" ? "Supabase" : session.mode === "local" ? "Local Account" : "Sign In Required"}
+              Auth: {session.mode === "supabase" ? "Supabase" : session.mode === "local" ? "Local Account" : guestMode ? "Guest Demo" : "Sign In Required"}
             </span>
           </div>
         </div>

@@ -20,8 +20,10 @@ def _get_client() -> Any:
 
     url = os.getenv("SUPABASE_URL", "").strip()
     key = (
-        os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+        os.getenv("SUPABASE_SECRET_KEY")
+        or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
         or os.getenv("SUPABASE_SERVICE_KEY")
+        or os.getenv("SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("SUPABASE_ANON_KEY")
         or ""
     ).strip()
@@ -40,8 +42,8 @@ def is_supabase_configured() -> bool:
     return _get_client() is not None
 
 
-def resolve_user_id_from_jwt(authorization: str | None) -> str | None:
-    """Resolve Supabase user UUID from Bearer JWT when configured; returns None in guest/offline mode."""
+def resolve_user_from_jwt(authorization: str | None) -> dict[str, str] | None:
+    """Verify Bearer JWT via Supabase Auth and return {'user_id', 'email'}, or None in guest/offline mode."""
     if not authorization or not authorization.lower().startswith("bearer "):
         return None
     token = authorization.split(" ", 1)[1].strip()
@@ -53,9 +55,18 @@ def resolve_user_id_from_jwt(authorization: str | None) -> str | None:
     try:
         res = client.auth.get_user(token)
         user = getattr(res, "user", None)
-        return getattr(user, "id", None) if user else None
+        uid = getattr(user, "id", None) if user else None
+        if not uid:
+            return None
+        return {"user_id": str(uid), "email": str(getattr(user, "email", "") or "")}
     except Exception:
         return None
+
+
+def resolve_user_id_from_jwt(authorization: str | None) -> str | None:
+    """Resolve Supabase user UUID from Bearer JWT when configured; returns None in guest/offline mode."""
+    info = resolve_user_from_jwt(authorization)
+    return info["user_id"] if info else None
 
 
 def save_investigation(report: AnalysisReport, user_id: str | None = None) -> bool:
