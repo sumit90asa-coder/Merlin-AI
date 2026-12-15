@@ -11,6 +11,7 @@ backend/models/voice_deepfake_tamarillo/
 frontend/node_modules/
 frontend/dist/
 frontend/.env
+*.tsbuildinfo
 
 # OS / IDE / Agent workspace plugins
 .DS_Store
