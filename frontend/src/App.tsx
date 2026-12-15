@@ -27,9 +27,9 @@ function parseHash(): { view: PageView; dashSection?: DashboardSection } {
   if (hash === "scanner" || hash === "upload-eml" || hash === "paste-email") {
     return { view: "dashboard", dashSection: "scanner" };
   }
-  if (hash === "history") return { view: "dashboard", dashSection: "history" };
+  if (hash === "history") return { view: "dashboard", dashSection: "dashboard" };
   if (hash === "settings") return { view: "dashboard", dashSection: "settings" };
-  if (hash === "voice" || hash === "voice-forensics") return { view: "voice" };
+  if (hash === "audio" || hash === "voice" || hash === "voice-forensics") return { view: "voice" };
   if (hash === "login") return { view: "login" };
   if (hash === "register") return { view: "register" };
   return { view: "landing" };
@@ -65,7 +65,7 @@ export default function App() {
       setPendingSection(opts?.section || "dashboard");
       setAuthNotice(
         opts?.reason ||
-          "Please sign in or create an account to upload files or scan emails."
+        "Please sign in or create an account to upload files or scan emails."
       );
       setView("login");
       window.history.pushState(null, "", "#/login");
@@ -84,8 +84,8 @@ export default function App() {
       next === "landing"
         ? "#/"
         : next === "dashboard"
-        ? `#/${opts?.section || dashSection || "dashboard"}`
-        : `#/${next}`;
+          ? `#/${opts?.section || dashSection || "dashboard"}`
+          : `#/${next}`;
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, "", nextHash);
     }
@@ -267,6 +267,14 @@ export default function App() {
     );
   }
 
+  const handleOpenAudio = () => {
+    if (isSignedIn) {
+      navigate("dashboard", { section: "audio" });
+    } else {
+      navigate("voice");
+    }
+  };
+
   return (
     <div id="top" className="min-h-screen flex flex-col bg-[#0a0a0a] text-neutral-100">
       <header className="sticky top-0 z-30 border-b border-neutral-900 bg-[#0a0a0a]/90 backdrop-blur-md">
@@ -306,26 +314,19 @@ export default function App() {
               onClick={() => navigate("dashboard", { section: "scanner" })}
               className="hover:text-white transition cursor-pointer"
             >
-              Email Scanner
+              Scanner
             </button>
             <button
               type="button"
-              onClick={() => navigate("voice")}
+              onClick={handleOpenAudio}
               className={`hover:text-white transition cursor-pointer ${view === "voice" ? "text-white font-medium" : ""}`}
             >
-              Voice Forensics
+              Audio Check
             </button>
           </nav>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => navigate("voice")}
-              className="rounded-[4px] border border-neutral-700 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:border-white hover:text-white transition cursor-pointer"
-            >
-              Voice AI
-            </button>
             {isSignedIn ? (
               <>
                 <button
@@ -377,7 +378,7 @@ export default function App() {
           <HeroSection
             isSignedIn={isSignedIn}
             onOpenScanner={() => navigate("dashboard", { section: "scanner" })}
-            onOpenVoice={() => navigate("voice")}
+            onOpenVoice={handleOpenAudio}
             onOpenRegister={() => navigate("register")}
             onOpenLogin={() => navigate("login")}
           />

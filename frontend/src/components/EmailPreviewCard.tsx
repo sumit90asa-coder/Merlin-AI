@@ -29,8 +29,8 @@ export function EmailPreviewCard({ report }: Props) {
   const avatarTheme = !headers.has_transport_headers
     ? "border-neutral-700 bg-neutral-900 text-neutral-200"
     : hasHeaderRisk
-    ? "border-rose-500/50 bg-rose-950/40 text-rose-200"
-    : "border-emerald-500/40 bg-emerald-950/40 text-emerald-200";
+      ? "border-rose-500/50 bg-rose-950/40 text-rose-200"
+      : "border-emerald-500/40 bg-emerald-950/40 text-emerald-200";
 
   const riskyUrls = urls.filter((u) => u.risk_reasons.length > 0).length;
   const rawHeaderBlock = headers.raw_headers
@@ -55,22 +55,20 @@ export function EmailPreviewCard({ report }: Props) {
               <button
                 type="button"
                 onClick={() => setMode("preview")}
-                className={`rounded-[3px] px-3 py-1 transition cursor-pointer ${
-                  mode === "preview"
-                    ? "bg-white text-black font-semibold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`rounded-[3px] px-3 py-1 transition cursor-pointer ${mode === "preview"
+                  ? "bg-white text-black font-semibold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 Client Preview
               </button>
               <button
                 type="button"
                 onClick={() => setMode("raw")}
-                className={`rounded-[3px] px-3 py-1 transition cursor-pointer ${
-                  mode === "raw"
-                    ? "bg-white text-black font-semibold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`rounded-[3px] px-3 py-1 transition cursor-pointer ${mode === "raw"
+                  ? "bg-white text-black font-semibold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 Raw Source
               </button>
@@ -168,8 +166,8 @@ export function EmailPreviewCard({ report }: Props) {
                           ar.status === "pass"
                             ? "border-emerald-500/35 bg-emerald-950/30 text-emerald-300"
                             : ar.status === "missing" || ar.status === "none"
-                            ? "border-neutral-800 bg-[#141414] text-neutral-400"
-                            : "border-rose-500/35 bg-rose-950/30 text-rose-300";
+                              ? "border-neutral-800 bg-[#141414] text-neutral-400"
+                              : "border-rose-500/35 bg-rose-950/30 text-rose-300";
                         return (
                           <span
                             key={ar.mechanism}
@@ -224,11 +222,10 @@ export function EmailPreviewCard({ report }: Props) {
                   return (
                     <div
                       key={`${u.normalized_url}-${idx}`}
-                      className={`flex flex-wrap items-center justify-between gap-2 rounded-[4px] border px-3 py-2 text-xs ${
-                        isRisky
-                          ? "border-rose-500/35 bg-rose-950/15"
-                          : "border-neutral-800 bg-[#111111]"
-                      }`}
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-[4px] border px-3 py-2 text-xs ${isRisky
+                        ? "border-rose-500/35 bg-rose-950/15"
+                        : "border-neutral-800 bg-[#111111]"
+                        }`}
                     >
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <code className="block truncate text-neutral-200" title={u.normalized_url}>
@@ -242,11 +239,10 @@ export function EmailPreviewCard({ report }: Props) {
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
                         <span
-                          className={`rounded-[3px] border px-2 py-0.5 font-semibold uppercase ${
-                            isRisky
-                              ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
-                              : "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                          }`}
+                          className={`rounded-[3px] border px-2 py-0.5 font-semibold uppercase ${isRisky
+                            ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
+                            : "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
+                            }`}
                         >
                           {isRisky ? "Flagged" : "Clean"}
                         </span>
@@ -284,11 +280,10 @@ export function EmailPreviewCard({ report }: Props) {
                   return (
                     <div
                       key={`${att.filename}-${att.sha256.slice(0, 8)}`}
-                      className={`flex items-center justify-between gap-2 rounded-[4px] border px-3 py-2.5 text-xs ${
-                        risky
-                          ? "border-rose-500/35 bg-rose-950/15"
-                          : "border-neutral-800 bg-[#111111]"
-                      }`}
+                      className={`flex items-center justify-between gap-2 rounded-[4px] border px-3 py-2.5 text-xs ${risky
+                        ? "border-rose-500/35 bg-rose-950/15"
+                        : "border-neutral-800 bg-[#111111]"
+                        }`}
                     >
                       <div className="min-w-0">
                         <div className="font-mono font-semibold text-white truncate">
@@ -299,11 +294,10 @@ export function EmailPreviewCard({ report }: Props) {
                         </div>
                       </div>
                       <span
-                        className={`shrink-0 rounded-[3px] border px-2 py-0.5 text-xs font-semibold uppercase ${
-                          risky
-                            ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
-                            : "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                        }`}
+                        className={`shrink-0 rounded-[3px] border px-2 py-0.5 text-xs font-semibold uppercase ${risky
+                          ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
+                          : "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
+                          }`}
                       >
                         {risky ? "Risky" : "Clean"}
                       </span>

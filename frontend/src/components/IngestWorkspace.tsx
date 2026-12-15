@@ -71,11 +71,10 @@ export function IngestWorkspace({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-md border border-dashed p-8 text-center transition space-y-3 ${
-              dragging
-                ? "border-white bg-neutral-900"
-                : "border-neutral-700 bg-[#0a0a0a] hover:border-neutral-400"
-            }`}
+            className={`cursor-pointer rounded-md border border-dashed p-8 text-center transition space-y-3 ${dragging
+              ? "border-white bg-neutral-900"
+              : "border-neutral-700 bg-[#0a0a0a] hover:border-neutral-400"
+              }`}
           >
             <input
               ref={fileInputRef}
@@ -192,108 +191,107 @@ export function IngestWorkspace({
 
       {/* Section 03: Recent Investigations */}
       {showHistory && (
-      <section
-        id="history"
-        className="scroll-mt-20 rounded-md border border-neutral-800 bg-[#111111] p-5 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
-              Section 03 &bull; Audit Log
+        <section
+          id="history"
+          className="scroll-mt-20 rounded-md border border-neutral-800 bg-[#111111] p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-mono text-[0.8125rem] uppercase tracking-[0.18em] text-neutral-500">
+                Section 03 &bull; Audit Log
+              </div>
+              <h3 className="text-sm font-semibold text-white">Recent Investigations</h3>
             </div>
-            <h3 className="text-sm font-semibold text-white">Recent Investigations</h3>
+            <span className="font-mono text-[0.8125rem] text-neutral-500">
+              {history.length} saved
+            </span>
           </div>
-          <span className="font-mono text-[0.8125rem] text-neutral-500">
-            {history.length} saved
-          </span>
-        </div>
 
-        {history.length === 0 ? (
-          <p className="text-xs text-neutral-500 py-2">
-            No investigations recorded yet. Upload an <code className="text-neutral-300">.eml</code>{" "}
-            file or paste email text above to run your first scan.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {history.map((h) => {
-              const scoreCls =
-                h.risk_score >= 60
-                  ? "text-rose-400"
-                  : h.risk_score >= 25
-                  ? "text-amber-300"
-                  : "text-emerald-400";
-              const isSelected = activeInvestigationId === h.id;
-              const isConfirming = confirmDeleteId === h.id;
-              const isDeleting = deletingId === h.id;
-              return (
-                <div
-                  key={h.id}
-                  className={`rounded-[4px] border p-3 transition flex flex-col justify-between gap-2.5 ${
-                    isSelected
+          {history.length === 0 ? (
+            <p className="text-xs text-neutral-500 py-2">
+              No investigations recorded yet. Upload an <code className="text-neutral-300">.eml</code>{" "}
+              file or paste email text above to run your first scan.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {history.map((h) => {
+                const scoreCls =
+                  h.risk_score >= 60
+                    ? "text-rose-400"
+                    : h.risk_score >= 25
+                      ? "text-amber-300"
+                      : "text-emerald-400";
+                const isSelected = activeInvestigationId === h.id;
+                const isConfirming = confirmDeleteId === h.id;
+                const isDeleting = deletingId === h.id;
+                return (
+                  <div
+                    key={h.id}
+                    className={`rounded-[4px] border p-3 transition flex flex-col justify-between gap-2.5 ${isSelected
                       ? "border-white/60 bg-[#161616]"
                       : "border-neutral-800 bg-[#0a0a0a] hover:border-neutral-600"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onLoadHistory(h.id)}
-                    className="w-full text-left cursor-pointer"
+                      }`}
                   >
-                    <div className="flex items-center justify-between text-[0.8125rem] font-mono">
-                      <span className="text-neutral-400">{h.id}</span>
-                      <span className={`font-semibold ${scoreCls}`}>{h.risk_score}/100</span>
-                    </div>
-                    <div className="mt-1 text-xs font-medium text-neutral-100 truncate">
-                      {h.subject || h.sender || `(${h.input_mode})`}
-                    </div>
-                    <div className="mt-0.5 text-xs text-neutral-500">
-                      {h.input_mode === "eml" ? ".eml Upload" : "Mail Text"} &bull; Confidence: {h.confidence}
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onLoadHistory(h.id)}
+                      className="w-full text-left cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between text-[0.8125rem] font-mono">
+                        <span className="text-neutral-400">{h.id}</span>
+                        <span className={`font-semibold ${scoreCls}`}>{h.risk_score}/100</span>
+                      </div>
+                      <div className="mt-1 text-xs font-medium text-neutral-100 truncate">
+                        {h.subject || h.sender || `(${h.input_mode})`}
+                      </div>
+                      <div className="mt-0.5 text-xs text-neutral-500">
+                        {h.input_mode === "eml" ? ".eml Upload" : "Mail Text"} &bull; Confidence: {h.confidence}
+                      </div>
+                    </button>
 
-                  <div className="flex items-center justify-end gap-1.5 border-t border-neutral-900 pt-2 text-[0.8125rem]">
-                    {isConfirming ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-[3px] border border-neutral-700 px-2 py-0.5 text-neutral-300 hover:text-white cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+                    <div className="flex items-center justify-end gap-1.5 border-t border-neutral-900 pt-2 text-[0.8125rem]">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-[3px] border border-neutral-700 px-2 py-0.5 text-neutral-300 hover:text-white cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              onDeleteHistory(h.id);
+                            }}
+                            className="rounded-[3px] border border-rose-500/50 bg-rose-950/50 px-2 py-0.5 font-semibold text-rose-300 hover:bg-rose-900/60 disabled:opacity-50 cursor-pointer"
+                          >
+                            {isDeleting ? "Deleting..." : "Confirm Delete"}
+                          </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
                           disabled={isDeleting}
-                          onClick={() => {
-                            setConfirmDeleteId(null);
-                            onDeleteHistory(h.id);
-                          }}
-                          className="rounded-[3px] border border-rose-500/50 bg-rose-950/50 px-2 py-0.5 font-semibold text-rose-300 hover:bg-rose-900/60 disabled:opacity-50 cursor-pointer"
+                          aria-label={`Delete investigation ${h.id}`}
+                          onClick={() => setConfirmDeleteId(h.id)}
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-neutral-800 bg-[#111111] px-2 py-0.5 text-neutral-400 hover:border-rose-500/40 hover:text-rose-300 transition cursor-pointer"
                         >
-                          {isDeleting ? "Deleting..." : "Confirm Delete"}
+                          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Delete
                         </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        aria-label={`Delete investigation ${h.id}`}
-                        onClick={() => setConfirmDeleteId(h.id)}
-                        className="inline-flex items-center gap-1 rounded-[3px] border border-neutral-800 bg-[#111111] px-2 py-0.5 text-neutral-400 hover:border-rose-500/40 hover:text-rose-300 transition cursor-pointer"
-                      >
-                        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                          <path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        Delete
-                      </button>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

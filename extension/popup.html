@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Merlin-AI Email Guard</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 368px;
+        background: #0a0b0e;
+        color: #f5f5f4;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .wrap {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #22252c;
+        padding-bottom: 10px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+      }
+      .brand span {
+        color: #f59e0b;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #52525b;
+      }
+      .dot.ok {
+        background: #10b981;
+      }
+      .dot.bad {
+        background: #f43f5e;
+      }
+      .card {
+        background: #111318;
+        border: 1px solid #22252c;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .meta-title {
+        font-weight: 600;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .meta-sub {
+        font-size: 12px;
+        color: #8b909c;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .btn-row {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: none;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: opacity 0.15s ease;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .btn-primary {
+        background: #ffffff;
+        color: #0a0b0e;
+        flex: 1;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: #d4d4d8;
+        border: 1px solid #323640;
+      }
+      .verdict-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .pill.high {
+        background: #e11d48;
+        color: #fff;
+      }
+      .pill.warn {
+        background: #f59e0b;
+        color: #0a0b0e;
+      }
+      .pill.safe {
+        background: #10b981;
+        color: #052e16;
+      }
+      .pie-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 10px;
+      }
+      .pie-box {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        flex-shrink: 0;
+      }
+      .pie-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .pie-center small {
+        font-weight: 400;
+        font-size: 10px;
+        color: #8b909c;
+      }
+      .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #d4d4d8;
+      }
+      .legend-swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+      }
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .check-tile {
+        background: #0a0b0e;
+        border: 1px solid #22252c;
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .check-tile.fail {
+        border-color: rgba(244, 63, 94, 0.55);
+        background: rgba(244, 63, 94, 0.12);
+      }
+      .check-tile.warn {
+        border-color: rgba(245, 158, 11, 0.45);
+        background: rgba(245, 158, 11, 0.1);
+      }
+      .check-k {
+        font-size: 11px;
+        color: #8b909c;
+      }
+      .check-v {
+        font-size: 13px;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid #323640;
+        background: #171a21;
+      }
+      .tag.error {
+        border-color: rgba(244, 63, 94, 0.55);
+        background: rgba(244, 63, 94, 0.14);
+        color: #fecdd3;
+      }
+      .tag.warning {
+        border-color: rgba(245, 158, 11, 0.45);
+        background: rgba(245, 158, 11, 0.12);
+        color: #fde68a;
+      }
+      .more-box {
+        margin-top: 10px;
+        border-top: 1px solid #22252c;
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .url-row {
+        background: #0a0b0e;
+        border: 1px solid #22252c;
+        border-radius: 6px;
+        padding: 6px 8px;
+        word-break: break-all;
+        color: #d4d4d8;
+      }
+      .err {
+        background: rgba(244, 63, 94, 0.14);
+        border: 1px solid rgba(244, 63, 94, 0.45);
+        color: #fecdd3;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: #8b909c;
+      }
+      .foot a {
+        color: #fbbf24;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <div class="brand">merlin<span>-ai</span></div>
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8b909c">
+          <span id="apiDot" class="dot"></span>
+          <span id="apiState">Checking...</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="sourceTitle" class="meta-title">Reading tab...</div>
+        <div id="sourceSub" class="meta-sub">Open an email in Gmail or select text</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="scanBtn" type="button" class="btn-primary">Scan Email</button>
+        <button id="moreBtn" type="button" class="btn-ghost hidden">More Info</button>
+      </div>
+
+      <div id="errorBox" class="err hidden"></div>
+      <div id="resultCard" class="card hidden"></div>
+
+      <div class="foot">
+        <span>Gmail &amp; selected text</span>
+        <a href="http://127.0.0.1:8001/#/scanner" target="_blank" rel="noreferrer">Open Full App &rarr;</a>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

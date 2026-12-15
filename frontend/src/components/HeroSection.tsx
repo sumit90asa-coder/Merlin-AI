@@ -189,7 +189,7 @@ export function HeroSection({ onOpenScanner, onOpenVoice, onOpenRegister, onOpen
                 onClick={onOpenVoice}
                 className="rounded-[4px] border border-neutral-700 bg-transparent px-6 py-3 text-xs font-medium text-neutral-200 hover:border-white hover:text-white transition cursor-pointer"
               >
-                Voice Deepfake Check
+                Audio Check
               </button>
               {isSignedIn ? (
                 <button

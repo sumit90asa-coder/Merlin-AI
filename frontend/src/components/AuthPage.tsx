@@ -94,11 +94,10 @@ export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, 
                   setNotice(null);
                   onModeChange("login");
                 }}
-                className={`rounded-[3px] px-4 py-1.5 transition cursor-pointer ${
-                  !isRegister
-                    ? "bg-white text-black font-semibold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`rounded-[3px] px-4 py-1.5 transition cursor-pointer ${!isRegister
+                  ? "bg-white text-black font-semibold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 Sign In
               </button>
@@ -109,11 +108,10 @@ export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, 
                   setNotice(null);
                   onModeChange("register");
                 }}
-                className={`rounded-[3px] px-4 py-1.5 transition cursor-pointer ${
-                  isRegister
-                    ? "bg-white text-black font-semibold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`rounded-[3px] px-4 py-1.5 transition cursor-pointer ${isRegister
+                  ? "bg-white text-black font-semibold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 Register
               </button>
@@ -229,8 +227,8 @@ export function AuthPage({ initialMode, reasonMessage, onModeChange, onSuccess, 
               {submitting
                 ? "Please wait..."
                 : isRegister
-                ? "Create Account & Open Scanner →"
-                : "Sign In →"}
+                  ? "Create Account & Open Scanner →"
+                  : "Sign In →"}
             </button>
           </form>
 

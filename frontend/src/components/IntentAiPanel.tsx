@@ -66,11 +66,10 @@ export function IntentAiPanel({ intent }: Props) {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {topClass && (
               <span
-                className={`rounded-[4px] border px-2.5 py-0.5 font-semibold ${
-                  topClass.isPhish
-                    ? "border-rose-500/40 bg-rose-950/30 text-rose-300"
-                    : "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
-                }`}
+                className={`rounded-[4px] border px-2.5 py-0.5 font-semibold ${topClass.isPhish
+                  ? "border-rose-500/40 bg-rose-950/30 text-rose-300"
+                  : "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                  }`}
               >
                 Top Class: {topClass.label}
               </span>
