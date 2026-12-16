@@ -216,7 +216,7 @@ def analyze_email_headers(
             official = [registered_domain(d) for d in b["official_domains"]]
             if from_reg in official:
                 continue
-            if any(kw in disp_lower for kw in b["keywords"]):
+            if any(re.search(rf"\b{re.escape(kw)}\b", disp_lower) for kw in b["keywords"]):
                 display_spoof = {
                     "type": "brand_display_name_spoof",
                     "claimed": b["brand"],

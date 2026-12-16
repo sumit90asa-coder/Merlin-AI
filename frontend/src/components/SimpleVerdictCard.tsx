@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { downloadPdfReport } from "../lib/api";
 import type { AnalysisReport } from "../types";
-import { CLASS_META } from "./IntentAiPanel";
 import { PieChart } from "./PieChart";
 
 export type DeepDiveTabTarget = "preview" | "headers" | "urls" | "intent";
@@ -98,13 +97,9 @@ export function SimpleVerdictCard({
   const urlState: "pass" | "warn" | "fail" = riskyUrlCount > 0 ? "fail" : "pass";
   const urlLabel = urls.length === 0 ? "None" : riskyUrlCount > 0 ? `${riskyUrlCount} Risky` : "OK";
 
-  const distilMeta = content_intent.distilbert_prediction
-    ? CLASS_META[content_intent.distilbert_prediction] || null
-    : null;
   const cueCount = content_intent.highlighted_spans.length;
-  const aiSaysRisk = Boolean(distilMeta?.isPhish && content_intent.ml_phishing_probability >= 0.7);
   const msgState: "pass" | "warn" | "fail" =
-    isHigh || cueCount >= 2 ? "fail" : isMed || cueCount > 0 || aiSaysRisk ? "warn" : "pass";
+    isHigh || cueCount >= 2 ? "fail" : isMed || cueCount > 0 ? "warn" : "pass";
   const msgLabel = msgState === "fail" ? "Risky" : msgState === "warn" ? "Caution" : "OK";
 
   const vtItems = [

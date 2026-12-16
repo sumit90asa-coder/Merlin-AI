@@ -49,7 +49,7 @@ _CATEGORY_RULES: list[tuple[str, int, str, str, list[re.Pattern[str]]]] = [
         "The message pressures you to act immediately so you don't pause to verify.",
         [
             re.compile(
-                r"\b(within\s+\d+\s+(?:hours?|minutes?)|expires?\s+in\s+\d+\s+(?:hours?|minutes?)|immediately|immediate\s+attention|urgent(?:ly)?|right\s+now|act\s+now|expires?\s+today|before\s+midnight|final\s+(?:notice|warning)|before\s+close\s+of\s+business)\b",
+                r"\b(within\s+\d+\s+(?:hours?|minutes?)|expires?\s+in\s+\d+\s+(?:hours?|minutes?)|immediately|immediate\s+attention|urgent(?:ly)?|(?:act|respond|verify|confirm|update|pay|click|sign\s+in|log\s*in)\s+right\s+now|act\s+now|expires?\s+today|before\s+midnight|final\s+(?:notice|warning)|before\s+close\s+of\s+business)\b",
                 re.I,
             ),
         ],
@@ -411,13 +411,13 @@ def analyze_content_and_intent(
         else:
             prob = 0.75 * distilbert_prob + 0.25 * struct_prob
         if distilbert_prob >= 0.80 and not verified_clean_auth:
-            # Keep uncorroborated text-only alerts informational/low-weight so benign newsletters don't false-positive.
-            alert_weight = (14 if distilbert_prob >= 0.90 else 10) if has_corroboration else 8
+            # Uncorroborated text-only alerts stay informational (weight=0) so verified senders/newsletters show 0% risk.
+            alert_weight = (14 if distilbert_prob >= 0.90 else 10) if has_corroboration else 0
             evidence.append(
                 EvidenceItem(
                     id=f"EVID-{ev_num:02d}",
                     pillar="content_intent",
-                    severity=("high" if distilbert_prob >= 0.90 else "medium") if has_corroboration else "low",
+                    severity=("high" if distilbert_prob >= 0.90 else "medium") if has_corroboration else "info",
                     title="DistilBERT Neural Phishing Classifier Alert",
                     detail=(
                         f"Transformer classifier ({DISTILBERT_REPO_ID}) flagged message text as phishing "

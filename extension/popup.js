@@ -8,6 +8,7 @@ const scanBtn = document.getElementById("scanBtn");
 const moreBtn = document.getElementById("moreBtn");
 const errorBox = document.getElementById("errorBox");
 const resultCard = document.getElementById("resultCard");
+const openAppLink = document.getElementById("openAppLink");
 
 let extractedPayload = null;
 let showMore = false;
@@ -188,8 +189,7 @@ function renderReport(report) {
   const urlVal = urls.length === 0 ? "None" : riskyUrls.length > 0 ? `${riskyUrls.length} Risky` : "OK";
 
   const cues = content_intent.highlighted_spans.length;
-  const aiSaysRisk = Number(content_intent.ml_phishing_probability ?? 0) >= 0.7;
-  const msgState = isHigh || cues >= 2 ? "fail" : isMed || cues > 0 || aiSaysRisk ? "warn" : "pass";
+  const msgState = isHigh || cues >= 2 ? "fail" : isMed || cues > 0 ? "warn" : "pass";
   const msgVal = msgState === "fail" ? "Risky" : msgState === "warn" ? "Caution" : "OK";
 
   const vtItems = [
@@ -338,10 +338,41 @@ async function init() {
   }
 }
 
+async function copyToClipboard(text) {
+  if (!text) return false;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
 scanBtn.addEventListener("click", runScan);
 moreBtn.addEventListener("click", () => {
   showMore = !showMore;
   if (lastReport) renderReport(lastReport);
+});
+openAppLink.addEventListener("click", async (e) => {
+  e.preventDefault();
+  if (extractedPayload?.rawText) {
+    await Promise.allSettled([
+      copyToClipboard(extractedPayload.rawText),
+      chrome.storage.local.set({
+        merlin_ext_draft: { text: extractedPayload.rawText, ts: Date.now() },
+      }),
+    ]);
+    openAppLink.textContent = "Copied! Opening...";
+  }
+  chrome.tabs.create({ url: openAppLink.href });
 });
 
 init();

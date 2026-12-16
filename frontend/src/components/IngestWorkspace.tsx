@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import type { HistoryItem } from "../types";
 
 interface Props {
@@ -29,6 +29,23 @@ export function IngestWorkspace({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const loadDraft = () => {
+      try {
+        const draft = sessionStorage.getItem("merlin_ext_draft");
+        if (draft) {
+          setRawText(draft);
+          sessionStorage.removeItem("merlin_ext_draft");
+        }
+      } catch {
+        // Ignore storage failures
+      }
+    };
+    loadDraft();
+    window.addEventListener("merlin-ext-draft", loadDraft);
+    return () => window.removeEventListener("merlin-ext-draft", loadDraft);
+  }, []);
 
   const handleFilePicked = (file: File | undefined) => {
     if (!file) return;

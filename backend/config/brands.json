@@ -1,17 +1,17 @@
 [
   {
     "brand": "Microsoft",
-    "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com"],
+    "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com", "azure.com", "microsoft.net", "skype.com", "xbox.com", "visualstudio.com"],
     "keywords": ["microsoft", "office365", "outlook", "onedrive", "azure", "teams"]
   },
   {
     "brand": "Google",
-    "official_domains": ["google.com", "gmail.com", "accounts.google.com", "workspace.google.com"],
+    "official_domains": ["google.com", "gmail.com", "accounts.google.com", "workspace.google.com", "youtube.com", "googlemail.com", "withgoogle.com", "googleapis.com"],
     "keywords": ["google", "gmail", "gsuite", "gdrive"]
   },
   {
     "brand": "GitHub",
-    "official_domains": ["github.com", "githubusercontent.com", "github.io"],
+    "official_domains": ["github.com", "githubusercontent.com", "github.io", "github.blog", "github.dev"],
     "keywords": ["github", "noreply@github.com"]
   },
   {
@@ -21,12 +21,12 @@
   },
   {
     "brand": "Amazon",
-    "official_domains": ["amazon.com", "amazon.in", "aws.amazon.com"],
+    "official_domains": ["amazon.com", "amazon.in", "amazon.co.uk", "aboutamazon.com", "aws.amazon.com", "aws.com", "aws.dev"],
     "keywords": ["amazon", "aws", "prime"]
   },
   {
     "brand": "Apple",
-    "official_domains": ["apple.com", "icloud.com"],
+    "official_domains": ["apple.com", "icloud.com", "me.com", "apple.co"],
     "keywords": ["apple", "icloud", "appleid"]
   },
   {

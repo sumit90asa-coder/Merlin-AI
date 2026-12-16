@@ -203,12 +203,12 @@ def analyze_urls_and_domains(
         )
     if html_features.get("remote_images"):
         add_ev(
-            "low",
+            "info",
             "Blocked Remote Image / Tracking Pixel",
             f"Blocked {len(html_features['remote_images'])} remote <img> URL(s) in Zero-Click Static Sandbox.",
-            "This email tried to load an external image that could track when you open it (blocked safely).",
+            "External images were blocked for privacy; normal newsletters and notifications also include images.",
             html_features["remote_images"][0],
-            3,
+            0,
             "deterministic_fact",
             "blocked_remote_pixel",
         )
