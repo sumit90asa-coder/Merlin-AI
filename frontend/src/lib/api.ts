@@ -8,12 +8,18 @@ import { getAnalystSession } from "./supabase";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function buildHeaders(extra?: HeadersInit): Promise<Headers> {
   const session = await getAnalystSession();
-  const headers = new Headers(init?.headers || {});
+  const headers = new Headers(extra || {});
+  headers.set("ngrok-skip-browser-warning", "true");
   if (session.accessToken) {
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
+  return headers;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = await buildHeaders(init?.headers);
   const res = await fetch(`${BASE}${path}`, { ...init, headers });
   if (!res.ok) {
     const errText = await res.text();
@@ -64,9 +70,7 @@ export function getHtmlReportUrl(investigationId: string): string {
 }
 
 export async function downloadPdfReport(report: AnalysisReport): Promise<void> {
-  const session = await getAnalystSession();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  const headers = await buildHeaders({ "Content-Type": "application/json" });
   const res = await fetch(`${BASE}/api/report/pdf`, {
     method: "POST",
     headers,
@@ -88,16 +92,14 @@ export async function analyzeVoiceAudio(
   file: File,
   onProgress?: (pct: number) => void,
 ): Promise<VoiceAnalysisReport> {
-  const session = await getAnalystSession();
+  const headers = await buildHeaders();
   const form = new FormData();
   form.append("file", file);
 
   return new Promise<VoiceAnalysisReport>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${BASE}/api/voice/analyze`);
-    if (session.accessToken) {
-      xhr.setRequestHeader("Authorization", `Bearer ${session.accessToken}`);
-    }
+    headers.forEach((val, key) => xhr.setRequestHeader(key, val));
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && onProgress) {
         onProgress(Math.round((evt.loaded / evt.total) * 100));
@@ -141,9 +143,7 @@ export function deleteVoiceInvestigation(id: string) {
 }
 
 export async function downloadVoicePdfReport(report: VoiceAnalysisReport): Promise<void> {
-  const session = await getAnalystSession();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  const headers = await buildHeaders({ "Content-Type": "application/json" });
   const res = await fetch(`${BASE}/api/voice/report/pdf`, {
     method: "POST",
     headers,

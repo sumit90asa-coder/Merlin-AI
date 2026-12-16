@@ -1,9 +1,32 @@
+# Netlify configuration for Merlin-AI (React 19 + Vite 6 + TypeScript frontend)
 [build]
   base = "frontend"
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "20"
+
+# Note: Production API requests go directly to VITE_API_BASE_URL (configured in Netlify env vars)
+# rather than a hardcoded /api/* proxy, while local dev uses frontend/vite.config.ts.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
