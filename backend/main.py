@@ -70,6 +70,7 @@ app = FastAPI(title="Merlin-AI Forensic Engine", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
+    allow_origin_regex=r"^https://[a-z0-9-]+\.netlify\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

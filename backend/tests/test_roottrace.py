@@ -69,6 +69,16 @@ class MerlinAIPipelineTests(unittest.TestCase):
         self.assertEqual(me_bad.status_code, 200)
         self.assertFalse(me_bad.json()["authenticated"])
 
+        cors = client.options(
+            "/api/health",
+            headers={
+                "Origin": "https://spectacular-rolypoly-19f87b.netlify.app",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        self.assertEqual(cors.status_code, 200)
+        self.assertEqual(cors.headers.get("access-control-allow-origin"), "https://spectacular-rolypoly-19f87b.netlify.app")
+
     def test_two_layer_forensics_and_pdf_export(self) -> None:
         r_legit = client.post(
             "/api/analyze/eml",
