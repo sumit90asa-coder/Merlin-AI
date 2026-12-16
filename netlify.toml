@@ -1,4 +1,7 @@
-# Netlify configuration for Merlin-AI (React 19 + Vite 6 + TypeScript frontend)
+# Netlify configuration for Merlin-AI / ROOTTRACE (React 19 + Vite 6 + TypeScript)
+# Backend (FastAPI + PyTorch/DistilBERT + Tamarillo INT8 ONNX) runs externally;
+# frontend calls it via VITE_API_BASE_URL (or optional /api/* proxy below).
+
 [build]
   base = "frontend"
   command = "npm run build"
@@ -6,9 +9,17 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Vite intentionally bundles public VITE_* values into dist/assets/*.js; omit them from Netlify's post-build secret scan
+  SECRETS_SCAN_OMIT_KEYS = "VITE_API_BASE_URL,VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_ANON_KEY"
 
-# Note: Production API requests go directly to VITE_API_BASE_URL (configured in Netlify env vars)
-# rather than a hardcoded /api/* proxy, while local dev uses frontend/vite.config.ts.
+# Optional same-origin API proxy (uncomment & replace with a permanent backend URL if you leave VITE_API_BASE_URL empty)
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR_PERMANENT_BACKEND_HOST/api/:splat"
+#   status = 200
+#   force = true
+
+# SPA client-side routing fallback
 [[redirects]]
   from = "/*"
   to = "/index.html"
